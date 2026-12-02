@@ -772,6 +772,7 @@ let STATE = {
   showDoublons:false,
   engagesSortBy:"echeance",
   addMembreOpen:null,
+  editMembreId:null,
   addMembreMode:"direct",
   bilanArchiveOpen:null,
   showActionsHelp:false,
@@ -1131,7 +1132,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 30/11/2026 (a)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (a)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1602,14 +1603,34 @@ function renderEngageDetail(){
       <div class="section-label">Composition de l'équipe</div>
       <table>
         <thead><tr><th>Médecin</th><th>Qualification</th><th>Rôle</th><th></th></tr></thead>
-        <tbody>${members.map(m=>`<tr>
-          <td>${escapeHtml(m.nom)}</td><td>${escapeHtml(m.qualif||"")}</td>
+        <tbody>${members.map(m=>{
+          const np = (m.prenom || m.nomFamille) ? { prenom:m.prenom||"", nomFamille:m.nomFamille||"" } : guessNomPrenom(m.nom);
+          const editing = STATE.editMembreId === m.id;
+          const editRow = editing ? `<tr><td colspan="4" style="background:#fbfcfe;">
+            <div class="grid2">
+              <div class="field"><label>Prénom</label><input type="text" id="editMPrenom" value="${escapeHtml(np.prenom)}" autocomplete="off" /></div>
+              <div class="field"><label>Nom</label><input type="text" id="editMNomFamille" value="${escapeHtml(np.nomFamille)}" autocomplete="off" /></div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label>Qualification</label><input type="text" id="editMQualif" value="${escapeHtml(m.qualif||"")}" /></div>
+              <div class="field"><label>N° RPPS</label><input type="text" id="editMRpps" value="${escapeHtml(m.rpps||"")}" /></div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label>Téléphone</label><input type="text" id="editMTel" value="${escapeHtml(m.telephone||"")}" /></div>
+              <div class="field"><label>Adresse mail</label><input type="text" id="editMEmail" value="${escapeHtml(m.email||"")}" /></div>
+            </div>
+            <button class="btn small" data-save-membre="${m.id}">Enregistrer</button>
+            <a class="linklike" data-cancel-membre style="margin-left:10px;">Annuler</a>
+          </td></tr>` : "";
+          return `<tr>
+          <td>${escapeHtml(m.nom)}<div class="muted-small" style="font-size:11px;">📞 ${m.telephone ? escapeHtml(m.telephone) : "non renseigné"} · ✉️ ${m.email ? escapeHtml(m.email) : "non renseigné"}${m.rpps ? ` · RPPS ${escapeHtml(m.rpps)}` : ""}</div></td><td>${escapeHtml(m.qualif||"")}</td>
           <td>${m.role==="referent" ? `<span class="badge ok">⭐ Référent</span>` : `<span class="muted-small">Membre</span>`}</td>
           <td>
+            <a class="linklike" data-edit-membre="${m.id}" style="font-size:11.5px;">✎ Modifier</a> ·
             ${m.role!=="referent" ? `<a class="linklike" data-make-referent="${m.id}" style="font-size:11.5px;">Devenir référent</a> · ` : ""}
             <a class="linklike" data-remove-membre="${m.id}" style="font-size:11.5px;">Sortir de l'équipe</a>
           </td>
-        </tr>`).join("")}</tbody>
+        </tr>${editRow}`;}).join("")}</tbody>
       </table>
       <div style="margin-top:8px;"><a class="linklike" id="addMembreBtn">+ Ajouter un membre</a></div>
       ${addMembreForm}
@@ -2931,6 +2952,29 @@ function attachEngagesEvents(){
       if (equipe) resolveTeamMembers(equipe).forEach(m=>{ m.role = (m.id===member.id) ? "referent" : "membre"; });
       toast(member.nom + " est désormais référent de l'équipe.");
       render();
+    };
+  });
+  // ---- Modification d'un membre d'équipe (orthographe, téléphone, mail, RPPS, qualification) ----
+  document.querySelectorAll("[data-edit-membre]").forEach(el=>{
+    el.onclick = (ev)=>{ ev.stopPropagation(); setState({ editMembreId: el.getAttribute("data-edit-membre"), addMembreOpen:null }); };
+  });
+  const cancelMembreBtn = document.querySelector("[data-cancel-membre]");
+  if (cancelMembreBtn) cancelMembreBtn.onclick = ()=> setState({ editMembreId:null });
+  document.querySelectorAll("[data-save-membre]").forEach(el=>{
+    el.onclick = ()=>{
+      const m = findEngage(el.getAttribute("data-save-membre"));
+      if (!m) return;
+      const g = id => { const x = document.getElementById(id); return x ? x.value.trim() : ""; };
+      const prenom = g("editMPrenom"), nomFamille = g("editMNomFamille");
+      if (!prenom && !nomFamille){ toast("Indiquez au moins un nom ou un prénom."); return; }
+      m.prenom = prenom; m.nomFamille = nomFamille;
+      m.nom = ("Dr. " + (prenom ? prenom+" " : "") + nomFamille).trim();
+      m.qualif = g("editMQualif") || m.qualif || "Anesthésiste";
+      m.rpps = g("editMRpps");
+      m.telephone = g("editMTel");
+      m.email = g("editMEmail");
+      toast(m.nom + " : informations mises à jour.");
+      setState({ editMembreId:null });
     };
   });
   const addMembreBtn = document.getElementById("addMembreBtn");
