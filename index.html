@@ -1132,7 +1132,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (a)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (b)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3240,6 +3240,13 @@ function setBilanDraft(e, year, siam, engage, numeroBilan){
   const previous = e.bilanDrafts["y"+year] || {};
   e.bilanDrafts["y"+year] = { siam, engage, numeroBilan: numeroBilan !== undefined ? numeroBilan : previous.numeroBilan, validated: previous.validated || false, savedAt: TODAY.toISOString() };
 }
+// Enregistre uniquement le N° de bilan SIAM dans le brouillon (le crée au besoin), sans toucher au reste.
+function setBilanNumero(e, year, numero, siam, engage){
+  if (!e.bilanDrafts) e.bilanDrafts = {};
+  const previous = e.bilanDrafts["y"+year];
+  if (previous){ previous.numeroBilan = numero; return; }
+  e.bilanDrafts["y"+year] = { siam: siam||"", engage: engage||"", numeroBilan: numero, validated:false, savedAt: TODAY.toISOString() };
+}
 // La validation (l'expert relit et approuve la synthèse) et l'archivage (création de la ligne de
 // facturation, avancée de la frise) sont deux étapes distinctes : entre les deux, l'expert doit
 // pouvoir continuer à copier/télécharger/envoyer la synthèse déjà validée, sans que tout
@@ -4309,6 +4316,22 @@ ${facts.resumeEngage}` : ""}`;
   const dismissRetourJsonBtn = document.getElementById("dismissRetourJsonBtn");
   if (dismissRetourJsonBtn) dismissRetourJsonBtn.onclick = ()=> setState({ retourJsonRappel:null });
 
+  // Le N° de bilan SIAM est enregistré dès qu'il est saisi (et non seulement au clic sur un bouton) :
+  // il survit ainsi à tout rafraîchissement de l'écran (régénération, changement d'activité,
+  // validation, archivage) et n'a jamais à être ressaisi.
+  const numeroSiamInput = document.getElementById("f_numeroSiamBilan");
+  if (numeroSiamInput){
+    const saveNumero = ()=>{
+      const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+      if (!e) return;
+      const year = STATE.bilanYear || 0;
+      setBilanNumero(e, year, numeroSiamInput.value, STATE.bilanSynthese, STATE.bilanSyntheseEngage);
+    };
+    numeroSiamInput.oninput = saveNumero;
+    numeroSiamInput.onchange = saveNumero;
+    numeroSiamInput.onblur = saveNumero;
+  }
+
   const validerBtn = document.getElementById("validerBilanBtn");
   if (validerBtn) validerBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
@@ -4332,7 +4355,8 @@ ${facts.resumeEngage}` : ""}`;
   if (archiverBtn) archiverBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     const year = STATE.bilanYear || 0;
-    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value.trim() : "";
+    const numeroChamp = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value.trim() : "";
+    const numeroBilan = numeroChamp || String((getBilanDraft(e, year)||{}).numeroBilan || "").trim();
     if (!numeroBilan){
       const proceed = window.confirm("Aucun N° de bilan (SIAM) renseigné : ce bilan ne sera pas ajouté à la facturation tant que ce numéro ne sera pas complété.\n\nArchiver quand même sans facturer ?");
       if (!proceed) return;
