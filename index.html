@@ -773,6 +773,7 @@ let STATE = {
   engagesSortBy:"echeance",
   addMembreOpen:null,
   editMembreId:null,
+  compositionOpen:{},
   addMembreMode:"direct",
   bilanArchiveOpen:null,
   showActionsHelp:false,
@@ -1132,7 +1133,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (b)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (c)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1599,8 +1600,11 @@ function renderEngageDetail(){
           <button class="btn secondary small" data-cancel-add-membre>Annuler</button>
         </div>
       </div>` : "";
+    const referentM = members.find(m=>m.role==="referent");
+    const compoOpen = !!(STATE.compositionOpen && STATE.compositionOpen[e.id]) || STATE.editMembreId && members.some(m=>m.id===STATE.editMembreId) || STATE.addMembreOpen === e.id;
     membresHtml = `
-      <div class="section-label">Composition de l'équipe</div>
+      <details id="compositionDetails" data-compo-id="${e.id}" ${compoOpen ? "open" : ""} style="margin-top:6px;">
+      <summary style="cursor:pointer; font-weight:700; padding:6px 0;"><span class="section-label" style="display:inline;">Composition de l'équipe</span> <span class="muted-small" style="font-weight:400;">— ${members.length} médecin${members.length>1?"s":""}${referentM ? " · référent : " + escapeHtml(referentM.nom) : ""} <span style="text-decoration:underline;">(cliquer pour afficher / masquer)</span></span></summary>
       <table>
         <thead><tr><th>Médecin</th><th>Qualification</th><th>Rôle</th><th></th></tr></thead>
         <tbody>${members.map(m=>{
@@ -1635,6 +1639,7 @@ function renderEngageDetail(){
       <div style="margin-top:8px;"><a class="linklike" id="addMembreBtn">+ Ajouter un membre</a></div>
       ${addMembreForm}
       <div class="muted-small" style="margin-top:6px;">Un nouvel entrant doit être actif ≥ 6 mois avant le bilan pour être accrédité. Mouvements possibles uniquement hors période de bilan.</div>
+      </details>
     `;
   }
 
@@ -2954,6 +2959,12 @@ function attachEngagesEvents(){
       render();
     };
   });
+  // Menu dépliant « Composition de l'équipe » : l'état ouvert/fermé est mémorisé sans rafraîchir l'écran.
+  const compoDetails = document.getElementById("compositionDetails");
+  if (compoDetails) compoDetails.ontoggle = ()=>{
+    STATE.compositionOpen = STATE.compositionOpen || {};
+    STATE.compositionOpen[compoDetails.getAttribute("data-compo-id")] = compoDetails.open;
+  };
   // ---- Modification d'un membre d'équipe (orthographe, téléphone, mail, RPPS, qualification) ----
   document.querySelectorAll("[data-edit-membre]").forEach(el=>{
     el.onclick = (ev)=>{ ev.stopPropagation(); setState({ editMembreId: el.getAttribute("data-edit-membre"), addMembreOpen:null }); };
