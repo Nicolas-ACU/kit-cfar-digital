@@ -877,7 +877,7 @@ function renderModeEmploiModal(){
           <br/><br/>
           Pour échanger avec l'engagé ou son référent, plusieurs actions ouvrent automatiquement un mail pré-rédigé (point d'étape avec capture de la frise, procédures pour le bilan — information contradictoire, avis défavorable... —, situation particulière — retraite, grossesse, maladie...). Chaque envoi met aussi à jour la frise chronologique. Le « complément demandé » ne se trouve plus ici : il se déclenche depuis l'onglet Bilan, rubrique « 3 · Enregistrer et échanger ».
           <br/><br/>
-          <b>Import en masse depuis un export SIAM</b> : plutôt que de saisir un par un vos engagés, <i>« ⬇️ Modèle Excel »</i> puis <i>« 📥 Importer depuis Excel »</i> permettent de déposer directement un export du module SIAM « Recherche de médecins » (individuel ou équipe), sans le retravailler — le modèle reprend désormais exactement les mêmes colonnes, dans le même ordre, qu'un export SIAM (préambule compris), ce qui évite tout décalage si vous préférez coller vos lignes à la main dans le modèle plutôt que de déposer le fichier SIAM tel quel. Pour chaque équipe, placez en <b>première ligne du groupe</b> le médecin qui doit devenir référent — c'est cette ligne-là qui sera reconnue comme telle (modifiable ensuite dans la fiche). Un même RPPS déjà présent n'est jamais réimporté en double, et une ligne avec une « Date de sortie » renseignée est ignorée (médecin ayant quitté le dispositif).
+          <b>Import en masse depuis un export SIAM</b> : plutôt que de saisir un par un vos engagés, <i>« ⬇️ Modèle Excel »</i> puis <i>« 📥 Importer depuis Excel »</i> permettent de déposer directement un export du module SIAM « Recherche de médecins » (individuel ou équipe), sans le retravailler — le modèle reprend désormais exactement les mêmes colonnes, dans le même ordre, qu'un export SIAM (préambule compris), ce qui évite tout décalage si vous préférez coller vos lignes à la main dans le modèle plutôt que de déposer le fichier SIAM tel quel. Pour chaque équipe, placez en <b>première ligne du groupe</b> le médecin qui doit devenir référent — c'est cette ligne-là qui sera reconnue comme telle (modifiable ensuite dans la fiche). Un même RPPS déjà présent n'est jamais réimporté en double, et une ligne avec une « Date de sortie » renseignée est ignorée (médecin ayant quitté le dispositif), sauf si la « Dernière date engagement » est plus récente que la sortie (médecin réengagé, conservé comme actif).
           <br/><br/>
           <b>Deux corrections manuelles à prévoir après un import</b> :
           <ul style="margin:6px 0 0; padding-left:20px;">
@@ -1133,7 +1133,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 02/12/2026 (c)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 04/12/2026 (a)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -2262,7 +2262,7 @@ function attachEngagesEvents(){
       [""],
       ["Equipe : le code d'équipe (ex. CFAR-27). Laissez vide pour un engagé individuel. Toutes les lignes partageant le même code sont regroupées dans la même équipe ; seule la donnée de la première ligne du groupe (le référent) sert à caler la frise de l'équipe — les dates des autres membres ne sont pas utilisées."],
       [""],
-      ["Une ligne avec une « Date de sortie » renseignée est ignorée à l'import (le médecin a quitté le dispositif) — un compteur vous indique combien de lignes ont été ignorées pour ce motif."],
+      ["Une ligne avec une « Date de sortie » renseignée est ignorée à l'import (le médecin a quitté le dispositif), SAUF si la « Dernière date engagement » est plus récente que la « Date de sortie » : le médecin est alors considéré comme actif (réengagé) et conservé. Un compteur indique les lignes ignorées et les médecins conservés pour ce motif."],
       [""],
       ["Dates au format JJ/MM/AAAA (ou AAAA-MM-JJ, les deux sont acceptés)."],
       [""],
@@ -2328,6 +2328,23 @@ function attachEngagesEvents(){
           if (m) return m[1] + "-" + m[2].padStart(2,"0") + "-" + m[3].padStart(2,"0");
           return null;
         }
+        // Date tolérante pour la comparaison engagement / sortie (accepte aussi JJ/MM/AA).
+        function parseDateLoose(v){
+          const d = parseAnyDate(v);
+          if (d) return d;
+          const m = String(v||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
+          return m ? "20" + m[3] + "-" + m[2].padStart(2,"0") + "-" + m[1].padStart(2,"0") : null;
+        }
+        // Règle de sortie : une « Date de sortie » renseignée écarte la ligne, SAUF si la
+        // « Dernière date engagement » est plus récente que cette sortie : le médecin est alors
+        // revenu (ou réengagé) et doit être conservé comme actif — le SIAM garde en effet en
+        // mémoire une ancienne sortie même après un nouvel engagement.
+        function sortieAIgnorer(sortieRaw, engagementRaw){
+          if (!String(sortieRaw||"").trim()) return false;
+          const dSortie = parseDateLoose(sortieRaw), dEngagement = parseDateLoose(engagementRaw);
+          if (dSortie && dEngagement && dEngagement > dSortie) return false;
+          return true;
+        }
         function titleCase(s){
           return String(s||"").toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m,sep,c)=> sep+c.toUpperCase());
         }
@@ -2384,7 +2401,7 @@ function attachEngagesEvents(){
 
         const dataRows = raw.slice(headerRowIdx+1);
         const errors = [];
-        let nbIndiv = 0, nbEquipes = 0, nbMembres = 0, nbIgnoresDoublons = 0, nbIgnoresSorties = 0;
+        let nbIndiv = 0, nbEquipes = 0, nbMembres = 0, nbIgnoresDoublons = 0, nbIgnoresSorties = 0, nbSortiesPreservees = 0;
         const rppsExistants = new Set(ENGAGES.filter(e=>e.rpps).map(e=>e.rpps.trim()));
         const equipeIdByCode = {};
 
@@ -2392,8 +2409,11 @@ function attachEngagesEvents(){
           const nomPrenomRaw = String(r[iNomPrenom]||"").trim();
           if (!nomPrenomRaw) return;
           if (iDateSortie!==-1 && String(r[iDateSortie]||"").trim()){
-            nbIgnoresSorties++;
-            return;
+            if (sortieAIgnorer(r[iDateSortie], iDateEngagement!==-1 ? r[iDateEngagement] : "")){
+              nbIgnoresSorties++;
+              return;
+            }
+            nbSortiesPreservees++; // engagement postérieur à la sortie : médecin actif conservé
           }
           const rpps = iRpps!==-1 ? String(r[iRpps]||"").trim() : "";
           if (rpps && rppsExistants.has(rpps)){
@@ -2477,6 +2497,7 @@ function attachEngagesEvents(){
         let resultMsg = nbIndiv + " engagé(s) individuel(s), " + nbEquipes + " équipe(s) et " + nbMembres + " membre(s) supplémentaire(s) importés.";
         if (nbIgnoresDoublons) resultMsg += "\n" + nbIgnoresDoublons + " ligne(s) ignorée(s) car déjà présente(s) (même RPPS).";
         if (nbIgnoresSorties) resultMsg += "\n" + nbIgnoresSorties + " ligne(s) ignorée(s) car « Date de sortie » renseignée (médecin ayant quitté le dispositif).";
+        if (nbSortiesPreservees) resultMsg += "\n" + nbSortiesPreservees + " médecin(s) conservé(s) malgré une « Date de sortie » : leur « Dernière date engagement » est plus récente que la sortie (médecin actif).";
         if (errors.length) resultMsg += "\n\n" + errors.length + " ligne(s) en erreur :\n" + errors.join("\n");
         setState({ importEngagesResultMsg: resultMsg });
         if (nbIndiv + nbEquipes + nbMembres > 0) toast("Import terminé — pensez à sauvegarder (⬇️ Exporter .json) pour ne rien perdre.");
