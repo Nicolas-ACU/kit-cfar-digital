@@ -700,7 +700,7 @@ let ENGAGES_STORE = {
 
 let ENGAGES = []; // toujours réassigné au login vers le magasin du profil actif
 
-// Facturation — 220€/EIAS accepté, 50€/bilan (× effectif plafonné à 10 pour un bilan d'équipe).
+// Facturation — 220€/EIAS accepté, 50€/bilan (bilan d'équipe : 50 € × nombre d'EIAS validés, plafonné à 10).
 // Un magasin par expert, comme pour ENGAGES : chaque expert facture pour son propre compte.
 // Tarifs regroupés dans REGLES_GESTION (éditables par l'administrateur, cf. ci-dessus).
 
@@ -715,7 +715,15 @@ let FACTURATION_INFO = blankFacturationInfo();
 function montantLigne(l){
   if (!l.accepte) return 0;
   if (l.type === "eias") return REGLES_GESTION.tarifEias;
-  return REGLES_GESTION.tarifBilan * Math.min(l.nbMembres || 1, REGLES_GESTION.effectifBilanPlafond);
+  return REGLES_GESTION.tarifBilan * unitesBilan(l);
+}
+// Bilan d'équipe : 50 € × nombre d'EIAS déclarés ET validés par l'équipe (plafonné à 10 EIAS).
+// Bilan individuel : 50 € (1 médecin). Anciennes lignes sans nbEias : repli sur l'effectif
+// (corrigeable à la main dans le tableau de facturation).
+function unitesBilan(l){
+  if (typeof l.nbEias === "number") return Math.min(Math.max(0, l.nbEias), REGLES_GESTION.effectifBilanPlafond);
+  if ((l.nbMembres||1) > 1) return Math.min(l.nbMembres, REGLES_GESTION.effectifBilanPlafond);
+  return 1;
 }
 
 /* ---------- APP STATE ---------- */
@@ -774,6 +782,7 @@ let STATE = {
   addMembreOpen:null,
   editMembreId:null,
   compositionOpen:{},
+  eiasCycleOpen:{},
   addMembreMode:"direct",
   bilanArchiveOpen:null,
   showActionsHelp:false,
@@ -1133,7 +1142,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (a)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (c)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1793,9 +1802,10 @@ function renderEngageDetail(){
     </div>
     ${membresHtml}
 
-    ${(e.dossiersEias && e.dossiersEias.length) ? `
-    <div class="section-label" style="margin-top:18px;">📁 Dossiers EIAS archivés (${e.dossiersEias.length})</div>
-    ${e.dossiersEias.slice().reverse().map(dos=>{
+    ${(()=>{
+      const tous = e.dossiersEias || [];
+      if (!tous.length) return "";
+      const rendreCarte = (dos)=>{
       const isOpen = STATE.eiasArchiveOpen === dos.id;
       const kwChips = (dos.motsCles||[]).map(k=>`<span class="kw-chip" style="cursor:default;">${escapeHtml(k)}</span>`).join("");
       const syn = dos.synthese || {};
@@ -1828,8 +1838,25 @@ function renderEngageDetail(){
         ${!isOpen ? `<div style="padding:8px 14px;">${kwChips}</div>` : ""}
         ${detail}
       </div>`;
-    }).join("")}
-    ` : ""}
+      };
+      const cycleCourant = tous.filter(d=> (d.accreditationCount||0) === (e.accreditationCount||0));
+      const cyclesClos = {};
+      tous.filter(d=> (d.accreditationCount||0) !== (e.accreditationCount||0)).forEach(d=>{
+        const c = d.accreditationCount||0; (cyclesClos[c] = cyclesClos[c] || []).push(d);
+      });
+      const htmlCourant = cycleCourant.length ? `
+    <div class="section-label" style="margin-top:18px;">📁 Dossiers EIAS archivés (${cycleCourant.length})</div>
+    ${cycleCourant.slice().reverse().map(rendreCarte).join("")}` : "";
+      const htmlClos = Object.keys(cyclesClos).sort((x,y)=>y-x).map(c=>{
+        const nom = stagesFor({ accreditationCount: parseInt(c,10) }).slice(-1)[0];
+        const ouvert = !!(STATE.eiasCycleOpen && STATE.eiasCycleOpen[e.id+"_"+c]);
+        return `<details class="eias-cycle-details" data-eias-cycle="${e.id}_${c}" ${ouvert?"open":""} style="margin-top:14px;">
+          <summary style="cursor:pointer; font-weight:700; color:var(--navy);">🗄️ EIAS du ${escapeHtml(nom.charAt(0).toLowerCase()+nom.slice(1))} (${cyclesClos[c].length}) — cycle clos</summary>
+          ${cyclesClos[c].slice().reverse().map(rendreCarte).join("")}
+        </details>`;
+      }).join("");
+      return htmlCourant + htmlClos;
+    })()}
 
     ${(e.dossiersBilan && e.dossiersBilan.length) ? `
     <div class="section-label" style="margin-top:18px;">📁 Bilans archivés (${e.dossiersBilan.length})</div>
@@ -2999,6 +3026,12 @@ function attachEngagesEvents(){
     STATE.compositionOpen = STATE.compositionOpen || {};
     STATE.compositionOpen[compoDetails.getAttribute("data-compo-id")] = compoDetails.open;
   };
+  document.querySelectorAll(".eias-cycle-details").forEach(d=>{
+    d.ontoggle = ()=>{
+      STATE.eiasCycleOpen = STATE.eiasCycleOpen || {};
+      STATE.eiasCycleOpen[d.getAttribute("data-eias-cycle")] = d.open;
+    };
+  });
   // ---- Modification d'un membre d'équipe (orthographe, téléphone, mail, RPPS, qualification) ----
   document.querySelectorAll("[data-edit-membre]").forEach(el=>{
     el.onclick = (ev)=>{ ev.stopPropagation(); setState({ editMembreId: el.getAttribute("data-edit-membre"), addMembreOpen:null }); };
@@ -3201,6 +3234,17 @@ function incEiasRealises(e, year, delta){
 // doit isoler seulement les dossiers déclarés pendant l'étape en cours du cycle courant — d'où
 // le double marquage accreditationCount/anneeIndex posé à la création (validation EIAS), qui
 // évite toute confusion entre deux "année 0" appartenant à deux cycles d'accréditation différents.
+// EIAS à présenter dans un bilan : ceux de l'année, et pour le bilan d'accréditation (qui
+// synthétise les 4 ans) ceux des 3 années compilées PLUS ceux de l'année en cours.
+function dossiersEiasPourBilan(e, year){
+  if (!isAccreditationStage(e, year)) return dossiersEiasDeAnnee(e, year);
+  return compiledYearsForAccreditation(e, year).concat([year]).reduce((acc,y)=> acc.concat(dossiersEiasDeAnnee(e, y)), []);
+}
+// Facturation : le bilan d'accréditation se facture comme un bilan annuel (« annuel 4 ») — seuls
+// comptent les EIAS validés pendant l'année du bilan, jamais ceux des 3 années déjà facturées.
+function eiasValidesPourBilan(e, year){
+  return getEiasRealises(e, year);
+}
 function dossiersEiasDeAnnee(e, year){
   return (e.dossiersEias||[]).filter(d=> d.accreditationCount===e.accreditationCount && d.anneeIndex===year);
 }
@@ -3638,9 +3682,7 @@ function renderBilanReport(e, year){
   // bilan d'accréditation (dernière étape du cycle), qui compile les 3 bilans annuels
   // précédents, on affiche l'ensemble des EIAS déclarés sur cette même période — jamais
   // l'historique complet de l'engagé (voir dossiersEiasDeAnnee).
-  const dossiersAffiches = isAccreditationStage(e, year)
-    ? compiledYearsForAccreditation(e, year).reduce((acc,y)=> acc.concat(dossiersEiasDeAnnee(e, y)), [])
-    : dossiersEiasDeAnnee(e, year);
+  const dossiersAffiches = dossiersEiasPourBilan(e, year);
 
   const pilierBlocksHtml = PILIERS.map(p=>{
     const items = activitesRetenuesPilier(e, year, p);
@@ -3811,9 +3853,7 @@ function bilanWordHtml(e, year, syntheseText, appreciation, resumeEngage, archiv
     if (blocs) anteAnnexeWord = `<h3 style="color:#2E5B8A; margin-top:18px;">Annexe — antériorité détaillée (texte intégral)</h3>` + blocs;
   }
 
-  const dossiersAffichesWord = isAccreditationStage(e, year)
-    ? compiledYearsForAccreditation(e, year).reduce((acc,y)=> acc.concat(dossiersEiasDeAnnee(e, y)), [])
-    : dossiersEiasDeAnnee(e, year);
+  const dossiersAffichesWord = dossiersEiasPourBilan(e, year);
   const eiasRows = dossiersAffichesWord.length
     ? "<ul>" + dossiersAffichesWord.map(d=>{
         const kw = d.motsCles && d.motsCles.length ? " — " + escapeHtml(d.motsCles.join(", ")) : "";
@@ -3998,7 +4038,7 @@ function attachBilanEvents(){
       }).join(" ; ") : "aucune activité complémentaire retenue à ce stade";
       return `${p.nom} : ${txt}`;
     }).join("\n");
-    const dossiersAnnee = dossiersEiasDeAnnee(e, year);
+    const dossiersAnnee = dossiersEiasPourBilan(e, year);
     const themesEias = dossiersAnnee.length
       ? dossiersAnnee.map(d=>d.titre + (d.motsCles&&d.motsCles.length?" ("+d.motsCles.join(", ")+")":"")).join(" ; ")
       : "aucune analyse EIAS validée archivée pour l'instant";
@@ -4009,7 +4049,7 @@ Composition : ${e.type==="equipe" ? e.membres.length+" médecins engagés (mouve
 EIAS : ${getEiasRealises(e, year)} réalisé(s) sur ${attendu} attendu(s)
 ${valenceTxt}
 
-Thèmes des EIAS de l'année : ${themesEias}
+Thèmes des EIAS ${isAccreditationStage(e, year) ? "de la période (4 ans)" : "de l'année"} : ${themesEias}
 
 Activités par pilier :
 ${lignes}${resumeEngage ? `
@@ -4435,6 +4475,7 @@ ${facts.resumeEngage}` : ""}`;
     });
     if (numeroBilan){
       const nbMembres = e.type==="equipe" ? e.membres.length : 1;
+      const nbEiasBilan = e.type==="equipe" ? eiasValidesPourBilan(e, year) : undefined;
       FACTURATION.push({
         id:"f"+Date.now()+Math.floor(Math.random()*1000),
         type:"bilan", engageId:e.id, engageNom:e.nom,
@@ -4442,6 +4483,7 @@ ${facts.resumeEngage}` : ""}`;
         numeroSiam: numeroBilan,
         date: TODAY.toISOString().slice(0,10),
         accepte:true, nbMembres,
+        nbEias: nbEiasBilan,
       });
     }
     const wrapped = applyEngageAction(e, "valide");
@@ -5823,8 +5865,7 @@ function buildBilanFactsAccreditation(e, year){
   // annuel suivant (voir getEiasRealises / resetBilanCycleWorkingData).
   const eiasRealisesPeriode = anneesActivites.reduce((s,y)=> s + getEiasRealises(e, y), 0);
   const statutsAnnee = getBilanStatuts(e, year), statutsPeriode = statutsEffectifs(e, year);
-  const themesEias = anneesActivites
-    .reduce((acc,y)=> acc.concat(dossiersEiasDeAnnee(e, y)), [])
+  const themesEias = dossiersEiasPourBilan(e, year)
     .map(d=> d.titre + (d.motsCles&&d.motsCles.length ? " ("+d.motsCles.join(", ")+")" : ""));
   return {
     etape: stages[year],
@@ -5864,7 +5905,7 @@ function buildBilanFacts(e, year){
       }),
     };
   });
-  const themesEias = dossiersEiasDeAnnee(e, year).map(d=> d.titre + (d.motsCles&&d.motsCles.length ? " ("+d.motsCles.join(", ")+")" : ""));
+  const themesEias = dossiersEiasPourBilan(e, year).map(d=> d.titre + (d.motsCles&&d.motsCles.length ? " ("+d.motsCles.join(", ")+")" : ""));
   const valenceLignes = [];
   if (valence.pluridisciplinaire) valenceLignes.push("pluridisciplinaire");
   if (valence.pluriprofessionnelle) valenceLignes.push("pluriprofessionnelle");
@@ -7929,7 +7970,21 @@ function buildDidacticielExportHtml(selection){
 
 /* ============================ BASE COMMUNE (placeholder) ============================ */
 /* ============================ MODULE FACTURATION ============================ */
+function migrerLignesBilan(){
+  // Anciennes lignes de bilan d'équipe (facturées au nombre de médecins) : on retrouve le nombre
+  // d'EIAS validés du cycle clos à partir des dossiers conservés dans le suivi de l'équipe.
+  FACTURATION.forEach(l=>{
+    if (l.type!=="bilan" || typeof l.nbEias==="number" || (l.nbMembres||1)<=1) return;
+    const e = ENGAGES.find(x=>x.id===l.engageId);
+    if (!e || !/accr[ée]ditation/i.test(l.theme||"") || !(e.accreditationCount>0)) return;
+    const cClos = e.accreditationCount-1;
+    const derniere = stagesFor({ accreditationCount: cClos }).length-1;
+    const n = (e.dossiersEias||[]).filter(d=> d.accreditationCount === cClos && d.anneeIndex === derniere).length;
+    if (n>0) l.nbEias = n;
+  });
+}
 function renderFacturation(){
+  migrerLignesBilan();
   const info = FACTURATION_INFO;
   const eiasLines = FACTURATION.filter(l=>l.type==="eias");
   const bilanLines = FACTURATION.filter(l=>l.type==="bilan");
@@ -7968,14 +8023,14 @@ function renderFacturation(){
     <div class="card-title" style="margin-bottom:10px;">⚙️ Tarifs de facturation (administrateur)</div>
     <div class="grid2">
       <div class="field"><label>Tarif EIAS accepté (€)</label><input type="number" id="rgTarifEias" value="${REGLES_GESTION.tarifEias}" min="0" /></div>
-      <div class="field"><label>Tarif bilan, par médecin (€)</label><input type="number" id="rgTarifBilan" value="${REGLES_GESTION.tarifBilan}" min="0" /></div>
-      <div class="field"><label>Effectif plafond (bilan d'équipe)</label><input type="number" id="rgEffectifPlafond" value="${REGLES_GESTION.effectifBilanPlafond}" min="1" /></div>
+      <div class="field"><label>Tarif bilan d'équipe, par EIAS validé (€)</label><input type="number" id="rgTarifBilan" value="${REGLES_GESTION.tarifBilan}" min="0" /></div>
+      <div class="field"><label>Plafond d'EIAS facturables par bilan d'équipe</label><input type="number" id="rgEffectifPlafond" value="${REGLES_GESTION.effectifBilanPlafond}" min="1" /></div>
     </div>
     <button class="btn small" id="saveTarifsBtn">Enregistrer</button>
     <a class="linklike" id="cancelTarifsBtn" style="margin-left:10px;">Annuler</a>
   </div>` : `
   <div class="card">
-    <div class="muted-small">Tarifs actuels : EIAS accepté <b>${REGLES_GESTION.tarifEias} €</b> · Bilan <b>${REGLES_GESTION.tarifBilan} €/médecin</b> (plafonné à <b>${REGLES_GESTION.effectifBilanPlafond}</b> pour un bilan d'équipe).
+    <div class="muted-small">Tarifs actuels : EIAS accepté <b>${REGLES_GESTION.tarifEias} €</b> · Bilan d'équipe <b>${REGLES_GESTION.tarifBilan} € par EIAS validé</b> (plafonné à <b>${REGLES_GESTION.effectifBilanPlafond}</b> EIAS) · bilan individuel <b>${REGLES_GESTION.tarifBilan} €</b>.
     <a class="linklike" id="editTarifsBtn" style="font-size:11.5px; margin-left:8px;">✎ Modifier les tarifs</a></div>
   </div>`);
 
@@ -8009,7 +8064,7 @@ function renderFacturation(){
     <tr>
       <td>${l.type==="eias" ? "EIAS" : "Bilan"}</td>
       <td>${escapeHtml(l.engageNom)}</td>
-      <td>${escapeHtml(l.theme||"")}</td>
+      <td>${escapeHtml(l.theme||"")}${l.type==="bilan" && ((l.nbMembres||1)>1 || typeof l.nbEias==="number") ? `<div class="muted-small" style="margin-top:3px;">EIAS validés de l'équipe : <input type="number" min="0" data-nbeias-ligne="${l.id}" value="${typeof l.nbEias==="number" ? l.nbEias : unitesBilan(l)}" style="width:56px; padding:2px 4px;" /> (plafond ${REGLES_GESTION.effectifBilanPlafond})</div>` : ""}</td>
       <td>${escapeHtml(l.numeroSiam||"—")}</td>
       <td>${fmtDate(l.date)}</td>
       <td>
@@ -8051,6 +8106,14 @@ function renderFacturation(){
 }
 
 function attachFacturationEvents(){
+  document.querySelectorAll("[data-nbeias-ligne]").forEach(inp=>{
+    inp.onchange = ()=>{
+      const l = FACTURATION.find(x=>x.id===inp.getAttribute("data-nbeias-ligne"));
+      if (!l) return;
+      l.nbEias = Math.max(0, parseInt(inp.value,10) || 0);
+      render();
+    };
+  });
   const editBtn = document.getElementById("editFacturationInfoBtn");
   if (editBtn) editBtn.onclick = ()=> setState({ showFacturationInfoEdit:true });
   const cancelBtn = document.getElementById("cancelFacturationInfoBtn");
@@ -8148,7 +8211,7 @@ function exportFacturationExcel(){
   const bilanLines = FACTURATION.filter(l=>l.type==="bilan");
   const eiasAcceptes = eiasLines.filter(l=>l.accepte).length;
   const eiasRefuses = eiasLines.filter(l=>!l.accepte).length;
-  const nbBilans = bilanLines.reduce((s,l)=> s + Math.min(l.nbMembres||1, REGLES_GESTION.effectifBilanPlafond), 0);
+  const nbBilans = bilanLines.filter(l=>l.accepte).reduce((s,l)=> s + unitesBilan(l), 0);
 
   const ws = {};
   const set = (addr, v)=>{ ws[addr] = { t: typeof v === "number" ? "n" : "s", v: v }; };
@@ -8178,7 +8241,7 @@ function exportFacturationExcel(){
   set("A21", 'Saisir les champs "nombre" EIAS et Bilans');
   set("A22", "Nombre d'EIAS acceptés"); set("B22", "Prix unitaire"); set("C22", "Total EIAS");
   set("A23", eiasAcceptes); set("B23", REGLES_GESTION.tarifEias); ws["C23"] = { t:"n", f:"A23*B23" };
-  set("A25", "Nombre de bilans traités (équivalent, effectif plafonné à 10)"); set("B25", "Prix unitaire"); set("C25", "Total Bilans");
+  set("A25", "Bilans : nombre d'EIAS validés (équipes, plafonné à 10 par bilan) ou 1 par bilan individuel"); set("B25", "Prix unitaire"); set("C25", "Total Bilans");
   set("A26", nbBilans); set("B26", REGLES_GESTION.tarifBilan); ws["C26"] = { t:"n", f:"B26*A26" };
   set("A27", "TOTAL à régler :"); ws["C27"] = { t:"n", f:"C23+C26" };
   set("A28", "« TVA non applicable article 293 B du CGI »");
