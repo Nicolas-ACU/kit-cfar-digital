@@ -408,6 +408,7 @@ function retreatCycle(e){
   if (e.accreditationCount > 0){
     e.accreditationCount -= 1;
     e.echeanceOverrides = {};
+    (e.dossiersEias||[]).forEach(d=>{ delete d.cycleClos; });
     const stages = stagesFor(e);
     e.cycleIndex = stages.length - 1;
     if (e.accreditationCount === 0) e.dateDerniereAccreditation = null;
@@ -1142,7 +1143,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (c)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (d)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1839,19 +1840,23 @@ function renderEngageDetail(){
         ${detail}
       </div>`;
       };
-      const cycleCourant = tous.filter(d=> (d.accreditationCount||0) === (e.accreditationCount||0));
+      // Un EIAS appartient à un cycle clos s'il a été estampillé à l'archivage du bilan
+      // d'accréditation (cycleClos) ; pour les anciens dossiers non estampillés, tout EIAS dont le
+      // numéro de cycle diffère du cycle actuel est regroupé dans UN SEUL dépliant (celui du
+      // dernier bilan d'accréditation archivé).
+      const cleLegacy = "legacy|" + stagesFor({ accreditationCount: Math.max(0,(e.accreditationCount||0)-1) }).slice(-1)[0];
+      const cleDe = d=> d.cycleClos || ((d.accreditationCount||0) !== (e.accreditationCount||0) ? cleLegacy : null);
+      const cycleCourant = tous.filter(d=> !cleDe(d));
       const cyclesClos = {};
-      tous.filter(d=> (d.accreditationCount||0) !== (e.accreditationCount||0)).forEach(d=>{
-        const c = d.accreditationCount||0; (cyclesClos[c] = cyclesClos[c] || []).push(d);
-      });
+      tous.filter(d=> cleDe(d)).forEach(d=>{ const c = cleDe(d); (cyclesClos[c] = cyclesClos[c] || []).push(d); });
       const htmlCourant = cycleCourant.length ? `
     <div class="section-label" style="margin-top:18px;">📁 Dossiers EIAS archivés (${cycleCourant.length})</div>
     ${cycleCourant.slice().reverse().map(rendreCarte).join("")}` : "";
-      const htmlClos = Object.keys(cyclesClos).sort((x,y)=>y-x).map(c=>{
-        const nom = stagesFor({ accreditationCount: parseInt(c,10) }).slice(-1)[0];
+      const htmlClos = Object.keys(cyclesClos).sort().reverse().map(c=>{
+        const nom = c.split("|")[1] || "bilan d'accréditation";
         const ouvert = !!(STATE.eiasCycleOpen && STATE.eiasCycleOpen[e.id+"_"+c]);
         return `<details class="eias-cycle-details" data-eias-cycle="${e.id}_${c}" ${ouvert?"open":""} style="margin-top:14px;">
-          <summary style="cursor:pointer; font-weight:700; color:var(--navy);">🗄️ EIAS du ${escapeHtml(nom.charAt(0).toLowerCase()+nom.slice(1))} (${cyclesClos[c].length}) — cycle clos</summary>
+          <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:14px;">🗄️ EIAS du ${escapeHtml(nom.charAt(0).toLowerCase()+nom.slice(1))} (${cyclesClos[c].length}) — cycle clos</summary>
           ${cyclesClos[c].slice().reverse().map(rendreCarte).join("")}
         </details>`;
       }).join("");
@@ -4486,6 +4491,7 @@ ${facts.resumeEngage}` : ""}`;
         nbEias: nbEiasBilan,
       });
     }
+    const nomBilanArchive = stagesFor(e)[year];
     const wrapped = applyEngageAction(e, "valide");
     if (e.bilanDrafts) delete e.bilanDrafts["y"+year];
     if (wrapped){
@@ -4495,6 +4501,8 @@ ${facts.resumeEngage}` : ""}`;
       // brouillons...) repartent de zéro pour le nouveau cycle — sans cette remise à zéro, le
       // "Bilan Annuel 1" du nouveau cycle réutiliserait par erreur les données de l'ancien
       // "Bilan Annuel 1" (les deux partagent le même index d'année en interne).
+      const cleCycle = "c" + TODAY.toISOString().slice(0,10) + "|" + nomBilanArchive;
+      (e.dossiersEias||[]).forEach(d=>{ if (!d.cycleClos) d.cycleClos = cleCycle; });
       resetBilanCycleWorkingData(e);
       toast((numeroBilan ? "Bilan d'accréditation archivé et ajouté à la facturation. " : "Bilan d'accréditation archivé — non facturé. ") + "Nouveau cycle de 4 ans entamé : les données de travail ont été remises à zéro (l'historique complet reste consultable dans « Bilans archivés »).", 9000);
     } else {
@@ -7977,9 +7985,10 @@ function migrerLignesBilan(){
     if (l.type!=="bilan" || typeof l.nbEias==="number" || (l.nbMembres||1)<=1) return;
     const e = ENGAGES.find(x=>x.id===l.engageId);
     if (!e || !/accr[ée]ditation/i.test(l.theme||"") || !(e.accreditationCount>0)) return;
-    const cClos = e.accreditationCount-1;
-    const derniere = stagesFor({ accreditationCount: cClos }).length-1;
-    const n = (e.dossiersEias||[]).filter(d=> d.accreditationCount === cClos && d.anneeIndex === derniere).length;
+    const n = (e.dossiersEias||[]).filter(d=>{
+      if (!d.cycleClos && (d.accreditationCount||0) === e.accreditationCount) return false;
+      return d.anneeIndex === stagesFor({ accreditationCount: d.accreditationCount||0 }).length-1;
+    }).length;
     if (n>0) l.nbEias = n;
   });
 }
