@@ -1133,7 +1133,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 04/12/2026 (a)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (a)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1170,6 +1170,18 @@ function attachAppEvents(){
     // Cette sauvegarde restaure vos engagés et votre facturation — pas le référentiel partagé
     // (piliers, règles, modèles de mail, répertoire...), qui évolue indépendamment et se diffuse
     // via « Exporter l'application mise à jour » ou « Exporter le référentiel » (Didacticiel).
+    // Avant d'exporter, on fixe sur la fiche de l'engagé le travail encore à l'écran : sinon une
+    // analyse EIAS non encore validée, ou la synthèse d'un bilan en cours de rédaction, ne figurait
+    // pas dans le fichier de sauvegarde (elle n'était enregistrée qu'au changement d'onglet).
+    try{
+      persistEiasWork();
+      const eb = STATE.selectedEngageId ? ENGAGES.find(x=>x.id===STATE.selectedEngageId) : null;
+      const st = document.getElementById("syntheseText");
+      if (eb && st && STATE.activeTab !== "eias"){
+        const se = document.getElementById("syntheseEngageText"), nb = document.getElementById("f_numeroSiamBilan");
+        setBilanDraft(eb, STATE.bilanYear || 0, st.value, se ? se.value : (STATE.bilanSyntheseEngage || ""), nb ? nb.value : undefined);
+      }
+    }catch(err){ console.warn("Enregistrement du travail en cours avant export :", err); }
     const data = {
       version: 2,
       exportedAt: TODAY.toISOString(),
@@ -1185,7 +1197,8 @@ function attachAppEvents(){
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    toast("Sauvegarde téléchargée (" + ENGAGES.length + " engagé(s)).");
+    const nbEiasEnCours = ENGAGES.filter(x=>x.eiasEnCours).length;
+    toast("Sauvegarde téléchargée (" + ENGAGES.length + " engagé(s))." + (nbEiasEnCours ? " Attention : " + nbEiasEnCours + " analyse(s) EIAS non validée(s) incluse(s) comme brouillon — pensez à « ✓ Valider l'analyse » pour les comptabiliser." : ""));
   };
 
   const importBackupInput = document.getElementById("importBackupInput");
