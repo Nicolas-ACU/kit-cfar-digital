@@ -426,5 +426,49 @@
   "non": "Demandez aux patients et aux équipes une amélioration simple à tester.",
   "sources": [],
   "prio": 0
+ },
+ {
+  "id": "q60",
+  "item": "p1_6",
+  "type": "qcm",
+  "prio": 3,
+  "titre": "Chariot d'intubation difficile : contenu",
+  "q": "Que comporte votre chariot (ou trousse) d'intubation difficile ?",
+  "options": [
+   "Un vidéolaryngoscope",
+   "Une bougie d'intubation ou un mandrin long béquillé",
+   "Des dispositifs supraglottiques de 2e génération",
+   "Un matériel d'abord trachéal d'urgence (kit de cricothyroïdotomie)",
+   "Un contrôle périodique tracé (contenu, dates de péremption)"
+  ],
+  "nc": "Non concerné : nous n'avons pas de chariot d'intubation difficile",
+  "non": "Constituez un chariot ou une trousse d'intubation difficile, accessible en moins de 2 minutes dans chaque site d'anesthésie, avec l'algorithme de conduite à tenir. Voir la recommandation SFAR sur l'intubation difficile.",
+  "axe": "Complétez le chariot avec les éléments manquants et tracez un contrôle périodique (par exemple tous les mois).",
+  "ok": "Pensez à le faire contrôler et à garder la trace du contrôle.",
+  "sources": [
+   "HAS-GDR"
+  ],
+  "aide": "Situation à risque : intubation difficile non prévue."
+ },
+ {
+  "id": "q61",
+  "item": "p3_0",
+  "type": "qcm",
+  "prio": 2,
+  "titre": "Check-list sécurité du patient au bloc : temps réalisés",
+  "q": "Quels temps de la check-list « Sécurité du patient au bloc opératoire » sont réalisés dans votre bloc ?",
+  "options": [
+   "Avant l'induction anesthésique",
+   "Avant l'incision (time-out), à voix haute avec toute l'équipe",
+   "Avant la sortie de salle",
+   "Un audit de remplissage a été fait dans l'année"
+  ],
+  "nc": "Non concerné : nous n'utilisons pas la check-list",
+  "non": "Mettez en place la check-list HAS à chaque intervention, avec ses trois temps, puis faites un audit court de remplissage.",
+  "axe": "Complétez les temps manquants et faites un audit court de remplissage sur quelques dossiers.",
+  "ok": "Gardez la trace de l'audit pour votre bilan.",
+  "sources": [
+   "HAS-GDR"
+  ]
  }
 ]
