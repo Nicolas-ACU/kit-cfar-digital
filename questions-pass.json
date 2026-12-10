@@ -470,5 +470,19 @@
   "sources": [
    "HAS-GDR"
   ]
+ },
+ {
+  "id": "q62",
+  "item": "p2_10",
+  "q": "Avez-vous fait des quiz du CFAR Quiz cette année pour tester vos connaissances sur les recommandations ?",
+  "invite": "Combien de quiz, sur quels thèmes, avec quels points à améliorer repérés ?",
+  "non": "Faites un quiz de quelques minutes sur un thème proche de votre pratique (par exemple l'antibioprophylaxie). Le résultat et ce que vous en retenez peuvent figurer dans votre bilan.",
+  "sources": [],
+  "prio": 1,
+  "aide": "Autre activité d'amélioration des pratiques professionnelles.",
+  "outil": {
+   "label": "Ouvrir le CFAR Quiz",
+   "url": "https://nicolas-acu.github.io/cfar-quiz/"
+  }
  }
 ]
