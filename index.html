@@ -1143,7 +1143,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 07/12/2026 (d)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (e)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1344,6 +1344,8 @@ function attachTabEvents(){
 }
 
 // Lieu d'exercice affiché à la suite du nom (liste des engagés, exports). Les imports SIAM
+function cleanFiness(v){ const d=String(v==null?"":v).replace(/[^0-9AB]/gi,"").toUpperCase(); return d.length===9 ? d : (d.length===8 ? "0"+d : ""); }
+function finessOf(e){ if(!e) return ""; if(e.finess) return e.finess; if(e.type==="membre_equipe" && e.equipeId){ const q=ENGAGES.find(x=>x.id===e.equipeId); return q&&q.finess||""; } return ""; }
 // récents le renseignent dans e.lieuExercice ; les dossiers créés avant l'ajout de ce champ
 // (ou importés quand il était encore rangé dans les notes libres) retombent sur e.note, puis
 // à défaut sur la ville déduite de l'adresse.
@@ -1684,6 +1686,7 @@ function renderEngageDetail(){
     <div class="field"><label>N° RPPS <span class="muted-small">(utile pour distinguer les homonymes)</span></label><input type="text" id="editRpps" value="${escapeHtml(e.rpps||"")}" /></div>
     <div class="field"><label>Qualifications particulières <span class="muted-small">(pédiatrie, réanimation, chirurgie cardiaque…)</span></label><input type="text" id="editQualifs" value="${escapeHtml(e.qualifsParticulieres||"")}" /></div>
     <div class="field"><label>Lieu d'exercice</label><input type="text" id="editLieuExercice" placeholder="Établissement, ville…" value="${escapeHtml(e.lieuExercice||"")}" /></div>
+    <div class="field"><label>N° FINESS de l'établissement (9 chiffres)</label><input type="text" id="editFiness" inputmode="numeric" maxlength="12" placeholder="ex. 840017172" value="${escapeHtml(e.finess||"")}" /><div class="muted-small">Repris de l'import SIAM (« Code Finess »). À saisir ici si l'engagé a été créé à la main. Il sert à CFAR Pass pour retrouver les données de certification de l'établissement.${e.finess ? ` <a href="https://nicolas-acu.github.io/kit-cfar-digital/cfar-pass.html?finess=${encodeURIComponent(e.finess)}" target="_blank" rel="noopener">Lien CFAR Pass avec ce FINESS</a>` : ""}</div></div>
     <button class="btn small" data-save-contact="${e.id}">Enregistrer</button>
     <a class="linklike" data-cancel-contact style="margin-left:10px;">Annuler</a>
   ` : `
@@ -1988,7 +1991,7 @@ function renderAddEngageModal(){
 
   const modeField = (type==="individuel" && statut!=="rejoint_equipe") ? `<div class="field"><label>Mode d'exercice</label><input type="text" id="newMode" placeholder="Anesthésie, Réanimation, Maternité…" value="${escapeHtml(draft.mode||"")}" autocomplete="off" /></div>` : "";
   const modeEquipeField = type==="equipe" ? `<div class="field"><label>Mode d'exercice de l'équipe</label><input type="text" id="newMode" placeholder="Anesthésie, Réanimation, Maternité…" value="${escapeHtml(draft.mode||"")}" autocomplete="off" /></div>` : "";
-  const lieuField = statut!=="rejoint_equipe" ? `<div class="field"><label>Lieu d'exercice</label><input type="text" id="newLieuExercice" placeholder="Établissement, ville…" value="${escapeHtml(draft.lieuExercice||"")}" autocomplete="off" /></div>` : "";
+  const lieuField = statut!=="rejoint_equipe" ? `<div class="field"><label>Lieu d'exercice</label><input type="text" id="newLieuExercice" placeholder="Établissement, ville…" value="${escapeHtml(draft.lieuExercice||"")}" autocomplete="off" /></div><div class="field"><label>N° FINESS de l'établissement (facultatif)</label><input type="text" id="newFiness" inputmode="numeric" maxlength="12" placeholder="ex. 840017172" value="${escapeHtml(draft.finess||"")}" autocomplete="off" /></div>` : "";
 
   // Le statut dans le parcours (avec date de dernière accréditation / bilan attendu) s'applique
   // aussi bien à un individuel qu'à une équipe déjà engagée : seules les options diffèrent.
@@ -2437,6 +2440,7 @@ function attachEngagesEvents(){
         const iDateProchainBilan = colIdx("date prochain bilan");
         const iEquipe = colIdx("equipe");
         const iEtablissement = colIdx("entreprise / etablissement / organisation","entreprise/etablissement/organisation");
+        const iFiness = colIdx("code finess","finess","n° finess","no finess");
         const iDateSortie = colIdx("date de sortie");
 
         if (iNomPrenom === -1 || iStatut === -1){
@@ -2476,6 +2480,7 @@ function attachEngagesEvents(){
           const mode = iMode!==-1 ? String(r[iMode]||"").trim() : "";
           const lieu = (iLieu!==-1 ? String(r[iLieu]||"").trim() : "") || (iEtablissement!==-1 ? String(r[iEtablissement]||"").trim() : "");
           const mail = iMail!==-1 ? String(r[iMail]||"").trim() : "";
+          const finess = iFiness!==-1 ? cleanFiness(r[iFiness]) : "";
           const mobile = iMobile!==-1 ? String(r[iMobile]||"").trim() : "";
           let adresse = iAdresseUnique!==-1 ? String(r[iAdresseUnique]||"").trim() : "";
           if (!adresse){
@@ -2508,7 +2513,7 @@ function attachEngagesEvents(){
               dateEntree: dateEntreeFinal, accreditationCount, dateDerniereAccreditation: dateDerniereAccreditationFinal, cycleIndex, echeanceOverrides,
               statutBilan:"a_faire", eiasRealises:0, membres:[],
               bilanStatuts:{}, bilanContenus:{}, bilanValence:{}, bilanAnnotations:{}, bilanAppreciations:{},
-              dossiersEias:[], dossiersBilan:[], note:"", lieuExercice:lieu, adresse, lastRappelDate:null
+              dossiersEias:[], dossiersBilan:[], note:"", lieuExercice:lieu, finess, adresse, lastRappelDate:null
             });
             if (rpps) rppsExistants.add(rpps);
             nbIndiv++;
@@ -2520,7 +2525,7 @@ function attachEngagesEvents(){
             const referentId = newEngageId("e");
             ENGAGES.push(Object.assign({
               id:equipeId, type:"equipe", nom:equipeCode, modeExercice: mode || "Non précisé",
-              membres:[referentId], note:"", lieuExercice:lieu, adresse,
+              membres:[referentId], note:"", lieuExercice:lieu, finess, adresse,
             }, blankIndividuelFields(), {
               dateEntree: dateEntreeFinal, accreditationCount, dateDerniereAccreditation: dateDerniereAccreditationFinal, cycleIndex, echeanceOverrides,
             }));
@@ -2692,6 +2697,8 @@ function attachEngagesEvents(){
       if (qualifsEl) e.qualifsParticulieres = qualifsEl.value.trim();
       const lieuEl = document.getElementById("editLieuExercice");
       if (lieuEl) e.lieuExercice = lieuEl.value.trim();
+      const finessEl = document.getElementById("editFiness");
+      if (finessEl){ const f = finessEl.value.trim(); const c = cleanFiness(f); if (f && !c){ alert("Le N° FINESS doit comporter 9 chiffres (ex. 840017172). Il n'a pas été enregistré."); } else { e.finess = c; } }
       const prenomEl = document.getElementById("editPrenom");
       const nomFamilleEl = document.getElementById("editNomFamille");
       if (prenomEl && nomFamilleEl){
@@ -3105,6 +3112,7 @@ function attachEngagesEvents(){
         equipeNom: g("newEquipeNom") !== undefined ? g("newEquipeNom") : STATE.addEngageDraft.equipeNom,
         mode: g("newMode") !== undefined ? g("newMode") : STATE.addEngageDraft.mode,
         lieuExercice: g("newLieuExercice") !== undefined ? g("newLieuExercice") : STATE.addEngageDraft.lieuExercice,
+        finess: g("newFiness") !== undefined ? g("newFiness") : STATE.addEngageDraft.finess,
         telephone: g("newTelephone") !== undefined ? g("newTelephone") : STATE.addEngageDraft.telephone,
         email: g("newEmail") !== undefined ? g("newEmail") : STATE.addEngageDraft.email,
         rpps: g("newRpps") !== undefined ? g("newRpps") : STATE.addEngageDraft.rpps,
@@ -3149,6 +3157,7 @@ function attachEngagesEvents(){
         const equipeNom = document.getElementById("newEquipeNom").value.trim() || "Nouvelle équipe";
         const mode = document.getElementById("newMode").value.trim() || "Non précisé";
         const lieuExerciceVal = document.getElementById("newLieuExercice") ? document.getElementById("newLieuExercice").value.trim() : "";
+        const finessVal = document.getElementById("newFiness") ? cleanFiness(document.getElementById("newFiness").value) : "";
         let accreditationCount = 0, dateDerniereAccreditation = null, cycleIndex = 0;
         if (statutParcours === "existant"){
           const dateAccred = document.getElementById("newDateAccreditation").value;
@@ -3160,7 +3169,7 @@ function attachEngagesEvents(){
         const equipeId = newEngageId("e");
         const referentId = newEngageId("e");
         ENGAGES.push(Object.assign({
-          id:equipeId, type:"equipe", nom:equipeNom, modeExercice:mode, lieuExercice:lieuExerciceVal,
+          id:equipeId, type:"equipe", nom:equipeNom, modeExercice:mode, lieuExercice:lieuExerciceVal, finess:finessVal,
           dateEntree: TODAY.toISOString().slice(0,10), membres:[referentId],
         }, blankIndividuelFields(), { accreditationCount, dateDerniereAccreditation, cycleIndex }));
         ENGAGES.push({ id:referentId, type:"membre_equipe", nom, prenom, nomFamille, qualif:"Anesthésiste", equipeId, role:"referent", email, telephone, rpps });
@@ -3172,6 +3181,7 @@ function attachEngagesEvents(){
       // --- Cas 3 : engagé individuel (nouveau ou déjà engagé) ---
       const mode = document.getElementById("newMode").value.trim() || "Non précisé";
       const lieuExerciceVal = document.getElementById("newLieuExercice") ? document.getElementById("newLieuExercice").value.trim() : "";
+        const finessVal = document.getElementById("newFiness") ? cleanFiness(document.getElementById("newFiness").value) : "";
       let accreditationCount = 0, dateDerniereAccreditation = null, cycleIndex = 0;
       if (statutParcours === "existant"){
         const dateAccred = document.getElementById("newDateAccreditation").value;
@@ -3181,7 +3191,7 @@ function attachEngagesEvents(){
         cycleIndex = parseInt(document.getElementById("newCycleIndex").value) || 0;
       }
       ENGAGES.push({
-        id:newEngageId("e"), type:"individuel", nom, prenom, nomFamille, modeExercice:mode, lieuExercice:lieuExerciceVal, telephone, email, rpps,
+        id:newEngageId("e"), type:"individuel", nom, prenom, nomFamille, modeExercice:mode, lieuExercice:lieuExerciceVal, finess:finessVal, telephone, email, rpps,
         dateEntree: TODAY.toISOString().slice(0,10), accreditationCount, dateDerniereAccreditation, cycleIndex,
         statutBilan:"a_faire", echeanceOverrides:{},
         eiasRealises:0, membres:[],
