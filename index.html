@@ -504,6 +504,13 @@ const COURRIERS_DEFAUT = {
     vars: { titre:"titre de l'EIAS", critique:"points forts / à approfondir / complément de l'expert", synthese:"synthèse telle que versée au SIAM", engage:"nom de l'engagé", expert:"votre nom" },
     note: "Envoyé après validation d'une analyse EIAS."
   },
+  invitation_pass: {
+    label: "Invitation à CFAR Pass (à l'engagé)",
+    subject: "CFAR Pass : votre carnet d'accréditation et de certification",
+    body: "Bonjour,\n\nLe CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation :\n- un quiz de situations pour préparer vos bilans d'accréditation tout au long de l'année, avec vos réponses classées dans le bon item ;\n- un carnet de preuves et un bilan prêt à recopier dans le SIAM ;\n- le suivi de votre certification périodique (4 blocs, 2 actions par bloc) avec les données publiques de votre établissement.\n\nOuvrir CFAR Pass : {{lien}}\n\nVos données restent dans votre navigateur. Pensez à les exporter de temps en temps. Vous pourrez m'envoyer votre bilan depuis l'application (fichier chiffré, avec un code que vous me donnerez à part), et récupérer ici vos anciens bilans si je vous envoie le fichier correspondant.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
+    vars: { lien:"lien vers CFAR Pass (avec le N° FINESS de l'engagé s'il est renseigné)", expert:"votre nom" },
+    note: "Envoyé depuis la fiche de l'engagé (bouton « Inviter à CFAR Pass »). Le lien ne contient aucun nom."
+  },
   espace_engage_intro: {
     label: "Espace engagé — texte d'accueil",
     subject: "",
@@ -1143,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (f)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (g)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3615,6 +3622,7 @@ function renderBilan(){
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
+        <button class="btn secondary small" id="invitePassBtn" title="Ouvre un courriel d'invitation avec le lien vers CFAR Pass">🎓 Inviter à CFAR Pass</button>
         <button class="btn secondary small" id="exportPassBtn" title="Fichier à envoyer à l'engagé pour qu'il retrouve ses bilans dans CFAR Pass">📦 Exporter pour CFAR Pass</button>
         <button class="btn secondary small" id="toggleImportEngageBtn">${STATE.showImportEngage?"Masquer":"📥 Importer sa réponse"}</button>
       </div>
@@ -4291,6 +4299,13 @@ ${facts.resumeEngage}` : ""}`;
     toast("Espace engagé généré — à envoyer par mail (pas besoin de le chiffrer, il ne contient que ce que vous savez déjà).");
   };
 
+  const invitePassBtn = document.getElementById("invitePassBtn");
+  if (invitePassBtn) invitePassBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+    const c = renderCourrier("invitation_pass", { lien: passLinkFor(e), expert: STATE.currentExpert.name });
+    if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
+    window.open(buildMailUrl(resolveMailRecipient(e), c.subject, c.body), "_blank");
+  };
   const exportPassBtn = document.getElementById("exportPassBtn");
   if (exportPassBtn) exportPassBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
@@ -5095,6 +5110,8 @@ async function deriveEspaceKey(code, saltB64){
 }
 // Export des bilans de l'engagé vers CFAR Pass : textes par étape et par activité, sans nom
 // ni identifiant. L'étape garde son rang (y0, y1...) dans le cycle de l'engagé.
+const PASS_URL = "https://nicolas-acu.github.io/kit-cfar-digital/cfar-pass.html";
+function passLinkFor(e){ const f = e && typeof cleanFiness==="function" ? cleanFiness(e.finess) : ""; return f ? PASS_URL + "?finess=" + encodeURIComponent(f) : PASS_URL; }
 function buildPassExport(e){
   const reponses = {}; let nb = 0;
   stagesFor(e).forEach((lab, y)=>{
