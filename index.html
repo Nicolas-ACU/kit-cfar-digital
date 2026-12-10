@@ -1143,7 +1143,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (e)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (f)</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3615,6 +3615,7 @@ function renderBilan(){
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
+        <button class="btn secondary small" id="exportPassBtn" title="Fichier à envoyer à l'engagé pour qu'il retrouve ses bilans dans CFAR Pass">📦 Exporter pour CFAR Pass</button>
         <button class="btn secondary small" id="toggleImportEngageBtn">${STATE.showImportEngage?"Masquer":"📥 Importer sa réponse"}</button>
       </div>
       ${STATE.showImportEngage ? `
@@ -4290,6 +4291,18 @@ ${facts.resumeEngage}` : ""}`;
     toast("Espace engagé généré — à envoyer par mail (pas besoin de le chiffrer, il ne contient que ce que vous savez déjà).");
   };
 
+  const exportPassBtn = document.getElementById("exportPassBtn");
+  if (exportPassBtn) exportPassBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+    const data = buildPassExport(e);
+    if (!data.nb){ toast("Aucun texte de bilan enregistré pour cet engagé : rien à exporter."); return; }
+    const a = document.createElement("a");
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 1));
+    a.download = "Bilans_pour_CFAR_Pass.json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast(data.nb + " texte(s) exporté(s). Envoyez ce fichier à l'engagé : il l'importe dans CFAR Pass (Profil). Il ne contient aucun nom.");
+  };
+
   const toggleImportEngageBtn = document.getElementById("toggleImportEngageBtn");
   if (toggleImportEngageBtn) toggleImportEngageBtn.onclick = ()=>{ setState({ showImportEngage: !STATE.showImportEngage }); if (STATE.showImportEngage) scrollToEl("importEngagePanel", 120); };
 
@@ -4308,16 +4321,25 @@ ${facts.resumeEngage}` : ""}`;
       try{
         const pack = JSON.parse(reader.result);
         const payload = await decryptEspacePackage(pack, code);
-        let nbMaj = 0;
-        Object.keys(payload.reponses || {}).forEach(yearKey=>{
+        let nbMaj = 0, conflits = 0;
+        const reps = payload.reponses || {};
+        Object.keys(reps).forEach(yearKey=>{
+          const y = parseInt(yearKey.slice(1)); const contenus = getBilanContenus(e, y);
+          Object.keys(reps[yearKey]).forEach(key=>{ const rep = reps[yearKey][key]; const cur = contenus[key] && contenus[key].texte;
+            if (rep && rep.texte && cur && cur.trim() && cur.trim() !== rep.texte.trim()) conflits++; });
+        });
+        let remplacer = true;
+        if (conflits > 0) remplacer = window.confirm(conflits + " activité(s) ont déjà un texte saisi de votre côté, différent de celui de l'engagé.\n\nOK : les remplacer par le texte de l'engagé.\nAnnuler : ne remplir que les activités encore vides (vos textes sont conservés).");
+        Object.keys(reps).forEach(yearKey=>{
           const y = parseInt(yearKey.slice(1));
           const statuts = getBilanStatuts(e, y);
           const contenus = getBilanContenus(e, y);
-          Object.keys(payload.reponses[yearKey]).forEach(key=>{
-            const rep = payload.reponses[yearKey][key];
+          Object.keys(reps[yearKey]).forEach(key=>{
+            const rep = reps[yearKey][key];
             if (!rep || (!rep.texte && !rep.realise)) return;
             if (!contenus[key]) contenus[key] = { texte:"", simplifie:"" };
-            if (rep.texte) contenus[key].texte = rep.texte;
+            const cur = (contenus[key].texte||"").trim();
+            if (rep.texte && (remplacer || !cur)) contenus[key].texte = rep.texte;
             if (rep.realise && statuts[key] === "obligatoire") statuts[key] = "realise";
             nbMaj++;
           });
@@ -5070,6 +5092,20 @@ async function deriveEspaceKey(code, saltB64){
     { name:"PBKDF2", salt, iterations:100000, hash:"SHA-256" },
     keyMaterial, { name:"AES-GCM", length:256 }, false, ["decrypt"]
   );
+}
+// Export des bilans de l'engagé vers CFAR Pass : textes par étape et par activité, sans nom
+// ni identifiant. L'étape garde son rang (y0, y1...) dans le cycle de l'engagé.
+function buildPassExport(e){
+  const reponses = {}; let nb = 0;
+  stagesFor(e).forEach((lab, y)=>{
+    const statuts = getBilanStatuts(e, y), contenus = getBilanContenus(e, y), yd = {};
+    PILIERS.forEach(p=>p.activites.forEach((a,ai)=>{
+      const key = p.id+"_"+ai, c = contenus[key], t = ((c && c.texte) || "").trim();
+      if (t){ yd[key] = { texte:t, realise: statuts[key]==="realise" || statuts[key]==="en_cours" }; nb++; }
+    }));
+    if (Object.keys(yd).length) reponses["y"+y] = yd;
+  });
+  return { v:1, type:"kit-vers-pass", genereLe: TODAY.toISOString().slice(0,10), etapes: stagesFor(e), reponses, nb };
 }
 async function decryptEspacePackage(pack, code){
   const key = await deriveEspaceKey(code, pack.salt);
