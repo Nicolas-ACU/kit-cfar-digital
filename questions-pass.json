@@ -12,6 +12,18 @@
   "aide": "Obligatoire chaque année."
  },
  {
+  "id": "q54",
+  "item": "p1_0",
+  "q": "Avez-vous participé à au moins 2 RMM, RCP ou CREX cette année (minimum attendu pour la certification périodique) ?",
+  "invite": "Dates, thèmes et votre rôle dans chaque réunion. Notez qui peut vous délivrer l'attestation de l'organisateur.",
+  "non": "Visez deux réunions dans l'année : le référentiel de certification attend 2 actions par an, poursuivies sur le cycle. Demandez à l'organisateur une attestation de participation à chaque réunion.",
+  "sources": [
+   "CNP-CP"
+  ],
+  "prio": 2,
+  "aide": "Une même réunion compte pour l'accréditation et pour la certification périodique (bloc 2, action 5)."
+ },
+ {
   "id": "q02",
   "item": "p1_0",
   "q": "Avez-vous rempli la grille de maturité RMM cette année ?",
