@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 10/12/2026 (i)</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 13/12/2026 (j) · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -6525,6 +6525,12 @@ function resolveMailRecipient(e){
   return e.email || "";
 }
 
+// Identifiant du socle commun (items d'accréditation + répertoire du didacticiel). Même calcul dans
+// CFAR Pass : si les deux affichent le même code, les deux applications partagent le même socle.
+function socleId(){
+  const n = JSON.stringify([PILIERS.map(p=>[p.id,p.nom,p.activites.map(a=>[a.nom,!!a.obligatoire,a.attendus||"",(a.motscles||[]).slice(),a.exemple||""])]), DIDACTICIEL_REPERTOIRE.map(e=>[e.motcle,(e.liens||[]).map(l=>[l.label,l.url])])]);
+  let h = 2166136261; for(let i=0;i<n.length;i++){ h ^= n.charCodeAt(i); h = Math.imul(h,16777619)>>>0; } return h.toString(16).padStart(8,"0");
+}
 function matchRepertoire(kw){
   const norm = normalizeSearch(stripNumbering(kw));
   return DIDACTICIEL_REPERTOIRE.find(e => normalizeSearch(e.motcle) === norm);
