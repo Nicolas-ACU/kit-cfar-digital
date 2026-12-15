@@ -3328,6 +3328,25 @@ function setBilanAppreciation(e, year, val){
 // directement par l'expert (copié depuis le SIAM) ou importé via la réponse de l'espace engagé
 // (voir eeDoExport/payload.resumeBilan). Affiché juste avant l'appréciation libre de l'expert,
 // qui peut s'en nourrir ; repris tel quel dans le prompt IA et dans la synthèse Word.
+
+// Validation par thème (situations à risque, SSP, recommandations) : 3 niveaux, le 1 suffit.
+// L'engagé les déclare dans CFAR Pass ; la réponse chiffrée porte payload.themes, rangé ici par engagé.
+const THEME_NIVEAUX = [
+  { n:1, etoiles:"★", titre:"Comprendre", texte:"Décrire l'existant de l'établissement en le comparant à la recommandation, ou répondre au questionnaire, ou suivre une formation, un congrès, un webinaire ou un e-learning sur le thème. Ce niveau suffit pour valider le thème." },
+  { n:2, etoiles:"★★", titre:"Protocole écrit", texte:"Protocole écrit sur le thème, connu de l'équipe et accessible." },
+  { n:3, etoiles:"★★★", titre:"EPP", texte:"Évaluation des pratiques sur le thème (audit, analyse de pratiques, simulation suivie d'une analyse des écarts)." }
+];
+function themesEngageBlock(e){
+  const T = e.themesEngage || {}; const ids = Object.keys(T);
+  const intro = `<div class="muted-small" style="margin:4px 0 8px;">Trois niveaux par thème : ★ Comprendre (description comparée à la recommandation, questionnaire, ou formation / e-learning), ★★ protocole écrit, ★★★ EPP. Le niveau 1 suffit ; les autres peuvent être complétés les années suivantes. Toute formation alimente l'item formation, toute EPP l'item d'analyse des pratiques.</div>`;
+  if (!ids.length) return `<div class="section-label" style="margin-top:16px;">Validation par thème (déclarée par l'engagé dans CFAR Pass)</div>${intro}<div class="muted-small">Aucun thème reçu pour l'instant : ils arrivent avec la réponse de l'engagé (fichier chiffré de CFAR Pass).</div>`;
+  const voie = {description:"description de l'existant", questionnaire:"questionnaire", formation:"formation ou e-learning"};
+  const rows = ids.map(id => T[id]).sort((a,b)=> (b.etoiles||0)-(a.etoiles||0) || String(a.t).localeCompare(String(b.t))).map(t =>
+    `<tr><td>${escapeHtml(t.t||"")}</td><td style="white-space:nowrap;">${"★".repeat(t.etoiles||0)}${"☆".repeat(3-(t.etoiles||0))}</td><td>${t.n1 ? "★1 "+escapeHtml(voie[t.n1.voie]||"")+(t.n1.date?" ("+escapeHtml(t.n1.date)+")":"") : ""}${t.n2 ? " · ★2 protocole"+(t.n2.date?" ("+escapeHtml(t.n2.date)+")":"") : ""}${t.n3 ? " · ★3 EPP"+(t.n3.date?" ("+escapeHtml(t.n3.date)+")":"") : ""}</td></tr>`).join("");
+  const n1 = ids.filter(id => (T[id].etoiles||0)>=1).length;
+  return `<div class="section-label" style="margin-top:16px;">Validation par thème (déclarée par l'engagé dans CFAR Pass)</div>${intro}<div class="muted-small" style="margin-bottom:6px;"><b>${n1}</b> thème(s) validé(s) au moins au niveau 1 sur ${ids.length} commencé(s).</div><table style="width:100%;border-collapse:collapse;font-size:12.8px;"><tr><th style="text-align:left;">Thème</th><th style="text-align:left;">Niveau</th><th style="text-align:left;">Détail</th></tr>${rows}</table>`;
+}
+
 function getBilanResumeEngage(e, year){
   if (!e.bilanResumeEngage) e.bilanResumeEngage = {};
   const key = "y"+year;
@@ -3662,6 +3681,8 @@ function renderBilan(){
     <div class="section-label" style="margin-top:16px;">Résumé du bilan de l'année et activités à développer pour le prochain bilan</div>
     <textarea rows="3" id="bilanResumeEngageInput" placeholder="Points positifs et points à améliorer de l'année, rédigés par l'engagé ou le référent (reprenez ici le contenu du champ « Résumé du bilan de votre année » du SIAM, ou la réponse importée depuis l'espace engagé)…">${escapeHtml(getBilanResumeEngage(e, year))}</textarea>
     <div class="muted-small" style="margin:4px 0 10px;">Rempli par l'engagé/le référent (copié du SIAM, ou reçu via l'espace engagé). Ce résumé nourrit l'appréciation ci-dessous, la synthèse (générée par IA ou non) et figure dans la synthèse Word complète.</div>
+
+    ${themesEngageBlock(e)}
 
     <div class="section-label" style="margin-top:16px;">2 · Appréciation libre de l'expert</div>
     <textarea rows="3" id="bilanAppreciationInput" placeholder="Votre appréciation personnelle sur l'année écoulée, à intégrer dans une synthèse fluide et agréable à lire…">${escapeHtml(getBilanAppreciation(e, year))}</textarea>
@@ -4361,6 +4382,10 @@ ${facts.resumeEngage}` : ""}`;
         });
         if (payload.resumeBilan && payload.resumeBilan.trim()){
           setBilanResumeEngage(e, STATE.bilanYear || 0, payload.resumeBilan.trim());
+        }
+        if (payload.themes && typeof payload.themes === "object"){
+          e.themesEngage = e.themesEngage || {};
+          Object.keys(payload.themes).forEach(id => { const t = payload.themes[id]; if (t && t.t) e.themesEngage[String(id).slice(0,60)] = { t:String(t.t).slice(0,120), etoiles:Math.min(3,Math.max(0,parseInt(t.etoiles)||0)), n1:t.n1||null, n2:t.n2||null, n3:t.n3||null }; });
         }
         setState({ showImportEngage:false });
         toast("Réponse de " + payload.engageNom + " chargée (" + nbMaj + " activité(s) mise(s) à jour) — relisez avant de régénérer la synthèse.");
@@ -6988,6 +7013,9 @@ function renderDidacticiel(){
     }).join("");
 
     body = `
+    <div class="card"><div class="card-title">Validation par thème : situations à risque, SSP, recommandations</div><div class="card-desc">Pour chaque mot-clé ci-dessous, l'engagé valide le thème en 3 niveaux dans CFAR Pass.</div>
+      ${THEME_NIVEAUX.map(n => `<div style="margin:8px 0;"><b>${n.etoiles} ${n.titre}</b> — <span class="muted-small">${escapeHtml(n.texte)}</span></div>`).join("")}
+      <div class="muted-small">Les niveaux 2 et 3 sont proposés et peuvent être complétés les années suivantes. Toute formation ou e-learning alimente l'item « formation » ; toute EPP alimente l'item « analyse des pratiques ». Le suivi par engagé s'affiche dans l'onglet bilan, à partir de la réponse de l'engagé.</div></div>
     <div class="card">
       <div class="card-head">
         <div><div class="card-title">Répertoire des mots-clés et ressources</div><div class="card-desc">${DIDACTICIEL_REPERTOIRE.length} mots-clés, ${DIDACTICIEL_REPERTOIRE.reduce((s,e)=>s+e.liens.length,0)} liens</div></div>
