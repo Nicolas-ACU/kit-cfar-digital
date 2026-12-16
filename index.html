@@ -4331,12 +4331,12 @@ ${facts.resumeEngage}` : ""}`;
   if (exportPassBtn) exportPassBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     const data = buildPassExport(e);
-    if (!data.nb){ toast("Aucun texte de bilan enregistré pour cet engagé : rien à exporter."); return; }
+    if (!data.nb && !data.nbEtat){ toast("Aucun texte de bilan ni état d'activité enregistré pour cet engagé : rien à exporter."); return; }
     const a = document.createElement("a");
     a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 1));
     a.download = "Bilans_pour_CFAR_Pass.json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    toast(data.nb + " texte(s) exporté(s). Envoyez ce fichier à l'engagé : il l'importe dans CFAR Pass (Profil). Il ne contient aucun nom.");
+    toast(data.nb + " texte(s) et l'état des activités (réalisé, en cours, non retenue, obligatoire) et des EIAS exportés. Envoyez ce fichier à l'engagé : il l'importe dans CFAR Pass (onglet Bilan). Il ne contient aucun nom.");
   };
 
   const toggleImportEngageBtn = document.getElementById("toggleImportEngageBtn");
@@ -5138,7 +5138,7 @@ async function deriveEspaceKey(code, saltB64){
 const PASS_URL = "https://nicolas-acu.github.io/kit-cfar-digital/cfar-pass.html";
 function passLinkFor(e){ const f = e && typeof cleanFiness==="function" ? cleanFiness(e.finess) : ""; return f ? PASS_URL + "?finess=" + encodeURIComponent(f) : PASS_URL; }
 function buildPassExport(e){
-  const reponses = {}; let nb = 0;
+  const reponses = {}, statutsAll = {}, eiasAll = {}; let nb = 0;
   stagesFor(e).forEach((lab, y)=>{
     const statuts = getBilanStatuts(e, y), contenus = getBilanContenus(e, y), yd = {};
     PILIERS.forEach(p=>p.activites.forEach((a,ai)=>{
@@ -5146,8 +5146,10 @@ function buildPassExport(e){
       if (t){ yd[key] = { texte:t, realise: statuts[key]==="realise" || statuts[key]==="en_cours" }; nb++; }
     }));
     if (Object.keys(yd).length) reponses["y"+y] = yd;
+    statutsAll["y"+y] = Object.assign({}, statuts); eiasAll["y"+y] = getEiasRealises(e, y);
   });
-  return { v:1, type:"kit-vers-pass", genereLe: TODAY.toISOString().slice(0,10), etapes: stagesFor(e), reponses, nb };
+  const nbEtat = Object.keys(statutsAll).reduce((s,yk)=> s + Object.keys(statutsAll[yk]).filter(key => statutsAll[yk][key]==="realise" || statutsAll[yk][key]==="en_cours").length, 0) + Object.keys(eiasAll).reduce((s,yk)=> s + (eiasAll[yk]||0), 0);
+  return { v:2, type:"kit-vers-pass", genereLe: TODAY.toISOString().slice(0,10), etapes: stagesFor(e), reponses, statuts:statutsAll, eias:eiasAll, nb, nbEtat };
 }
 async function decryptEspacePackage(pack, code){
   const key = await deriveEspaceKey(code, pack.salt);
