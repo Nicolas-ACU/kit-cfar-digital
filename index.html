@@ -6796,7 +6796,7 @@ function renderDidacticiel(){
   </div>
   <div class="card">
     <div class="card-head">
-      <div><div class="card-title">Référentiel seul (JSON) — usage avancé</div><div class="card-desc">Pour échanger juste le référentiel sans republier tout le fichier</div></div>
+      <div><div class="card-title">Mettre à jour le didacticiel sans republier l'application</div><div class="card-desc">Fichier <code>referentiel_piliers.json</code> : lu à l'ouverture par le Kit et par CFAR Pass</div></div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn small" id="exportReferentielBtn">⬇️ Exporter le référentiel (JSON)</button>
@@ -6804,7 +6804,7 @@ function renderDidacticiel(){
         <input type="file" id="importReferentielInput" accept="application/json,.json" style="display:none;" />
       </label>
     </div>
-    <div class="muted-small" style="margin-top:8px;">À réserver aux cas où republier tout le fichier n'est pas pratique dans l'immédiat. Une fois l'application mise à jour diffusée (ci-dessus), ce fichier JSON n'est plus nécessaire.</div>
+    <div class="muted-small" style="margin-top:8px;">Procédure : modifiez le didacticiel, cliquez sur « Exporter le référentiel (JSON) », puis déposez le fichier <code>referentiel_piliers.json</code> dans le dépôt GitHub, à côté de <code>index.html</code> (même nom, il remplace le précédent). À leur prochaine ouverture, le Kit et CFAR Pass chargent ce contenu (activités, attendus, exemples, liens, grilles de maturité, règles de gestion). Ne renumérotez jamais une activité existante : ajoutez les nouvelles à la fin.</div>
   </div>` : "";
 
   const exportBar = isAdmin ? `
@@ -8415,4 +8415,21 @@ function renderBase(){
 
 /* ---------- INIT ---------- */
 render();
+/* Didacticiel à jour sans réexporter l'application : si referentiel_piliers.json (export « Exporter le référentiel »)
+   est déposé à côté de index.html sur GitHub, il est lu à l'ouverture et remplace piliers, règles et répertoire en mémoire. */
+(function didacticielEnLigne(){
+  if(typeof fetch !== "function" || !/^https?:/.test(location.protocol)) return;
+  fetch("referentiel_piliers.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(d => {
+    if(!d || !Array.isArray(d.piliers) || !d.piliers.length || !Array.isArray(d.repertoire)) return;
+    if(!d.piliers.every(p => p && p.id && p.nom && Array.isArray(p.activites))) return;
+    if(typeof STATE !== "undefined" && STATE.referentielImportedPending) return;
+    const avant = socleId(); const sp = PILIERS, sr = DIDACTICIEL_REPERTOIRE;
+    PILIERS = d.piliers; DIDACTICIEL_REPERTOIRE = d.repertoire; const apres = socleId();
+    const regles = d.reglesGestion && typeof d.reglesGestion === "object" ? d.reglesGestion : null;
+    const reglesDiff = regles && JSON.stringify(Object.assign({}, REGLES_GESTION, regles)) !== JSON.stringify(REGLES_GESTION);
+    if(apres === avant && !reglesDiff){ PILIERS = sp; DIDACTICIEL_REPERTOIRE = sr; return; }
+    if(reglesDiff) REGLES_GESTION = Object.assign({}, REGLES_GESTION, regles);
+    render();
+  }).catch(() => {});
+})();
 </script></body></html>
