@@ -3641,9 +3641,9 @@ function renderBilan(){
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
-        <button class="btn secondary small" id="invitePassBtn" title="Ouvre un courriel d'invitation avec le lien vers CFAR Pass">🎓 Inviter à CFAR Pass</button>
+        <button class="btn secondary small" id="invitePassBtn" disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed" title="Bientôt disponible : CFAR Pass est en phase de test">🎓 Inviter à CFAR Pass (bientôt)</button>
         <button class="btn secondary small" id="exportPassBtn" title="Fichier à envoyer à l'engagé pour qu'il retrouve ses bilans dans CFAR Pass">📦 Exporter pour CFAR Pass</button>
-        <button class="btn secondary small" id="toggleImportEngageBtn">${STATE.showImportEngage?"Masquer":"📥 Importer sa réponse"}</button>
+        <button class="btn secondary small" id="toggleImportEngageBtn">${STATE.showImportEngage?"Masquer":"📥 Importer sa réponse (espace engagé ou CFAR Pass)"}</button>
       </div>
       ${STATE.showImportEngage ? `
       <div id="importEngagePanel" style="margin-top:12px; border-top:1px dashed var(--border); padding-top:12px; max-width:420px;">
@@ -4321,7 +4321,7 @@ ${facts.resumeEngage}` : ""}`;
   };
 
   const invitePassBtn = document.getElementById("invitePassBtn");
-  if (invitePassBtn) invitePassBtn.onclick = ()=>{
+  if (invitePassBtn && !invitePassBtn.disabled) invitePassBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     const c = renderCourrier("invitation_pass", { lien: passLinkFor(e), expert: STATE.currentExpert.name });
     if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
