@@ -122,7 +122,7 @@ function didacMaj(){
   }).catch(() => {});
 }
 let QUESTIONS = [{"id":"q01","item":"p1_0","q":"Votre équipe a-t-elle tenu au moins une RMM, un CREX ou un REMED cette année ?","invite":"Combien de réunions, avec quels thèmes (EIAS analysés) et quels axes d'amélioration décidés ?","non":"Planifiez une réunion et analysez un EIAS avec la grille ALARM. Une réunion régulière, même courte, vaut mieux qu'une grande réunion annuelle.","sources":["HAS-GDR"],"prio":3,"aide":"Obligatoire chaque année."},{"id":"q54","item":"p1_0","q":"Avez-vous participé à au moins 2 RMM, RCP ou CREX cette année (minimum attendu pour la certification périodique) ?","invite":"Dates, thèmes et votre rôle dans chaque réunion. Notez qui peut vous délivrer l'attestation de l'organisateur.","non":"Visez deux réunions dans l'année : le référentiel de certification attend 2 actions par an, poursuivies sur le cycle. Demandez à l'organisateur une attestation de participation à chaque réunion.","sources":["CNP-CP"],"prio":2,"aide":"Une même réunion compte pour l'accréditation et pour la certification périodique (bloc 2, action 5)."},{"id":"q02","item":"p1_0","q":"Avez-vous rempli la grille de maturité RMM cette année ?","invite":"Quel est le résultat (points forts, axes de progression) ?","non":"Remplissez la grille de maturité RMM : elle mesure l'évolution de vos réunions sur les 4 ans.","sources":[],"prio":3,"outil":{"label":"Grille de maturité RMM","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-rmm.html"},"aide":"Elle montre la progression sur le cycle."},{"id":"q03","item":"p1_0","q":"Vos RMM sont-elles pluriprofessionnelles (IDE, IBODE, pharmacien invités) ?","invite":"Qui participe, et comment sont-ils conviés ?","non":"Invitez au moins un professionnel non médecin à la prochaine réunion : c'est un critère de qualité attendu.","sources":[],"prio":1},{"id":"q04","item":"p1_1","q":"Un membre de votre équipe est-il expert d'un organisme d'accréditation (CFAR-HAS) ?","invite":"Qui (initiales), depuis quand, avec quel apport pour l'équipe ?","non":"Pas de démarche obligatoire : si l'envie existe, contactez le CFAR.","sources":[],"prio":0},{"id":"q05","item":"p1_2","q":"Avez-vous participé à une simulation en équipe sur la sécurité des patients cette année ?","invite":"Thème, date, organisme, participants (initiales) ?","non":"Repérez un programme de simulation labellisé près de chez vous (hyperthermie maligne, anaphylaxie, toxicité des anesthésiques locaux, arrêt cardiaque...).","sources":[],"prio":1},{"id":"q06","item":"p1_6","q":"Un vidéolaryngoscope est-il disponible dans chaque salle d'anesthésie ?","invite":"Où est-il, qui le vérifie, comment l'équipe est-elle formée ?","non":"Faites l'inventaire des salles et proposez-le à la cellule qualité. Notez l'état des lieux : il compte déjà comme action d'amélioration.","sources":["VA26","ACAR-VA"],"prio":2,"aide":"Situation à risque : intubation difficile non prévue."},{"id":"q07","item":"p1_6","q":"L'algorithme d'intubation difficile est-il affiché ou accessible dans chaque salle ?","invite":"Sous quelle forme (affiche, tablette, chariot) ?","non":"Imprimez l'aide cognitive des voies aériennes et affichez-la, puis contrôlez après quelques mois.","sources":["ACAR-VA","BRIEF-VA"],"prio":2},{"id":"q08","item":"p1_9","q":"Les aides cognitives de la CAMR-SFAR sont-elles disponibles au bloc (papier ou numérique) ?","invite":"Lesquelles, où, et comment l'équipe les connaît-elle ?","non":"Téléchargez les aides cognitives et regroupez-les : crise, arrêt cardiaque, hyperthermie maligne, toxicité des anesthésiques locaux, anaphylaxie, panne d'oxygène.","sources":["AC-CRISE","AC-HM","AC-LAST","AC-ANA25","AC-O2"],"prio":2},{"id":"q09","item":"p1_7","q":"Avez-vous mis en œuvre une Solution pour la Sécurité des Patients (No Go, erreur de côté, bistouri électrique et stimulateur cardiaque...) ?","invite":"Laquelle, comment (protocole, réunion, matériel) et avec quel suivi ?","non":"Choisissez une SSP adaptée à votre bloc, par exemple la prévention de l'erreur de côté ou le No Go, et rédigez un court protocole.","sources":["SSP-NOGO","SSP-SITE","SSP-PM","SSP-ATT"],"prio":2},{"id":"q10","item":"p1_6","q":"Avez-vous un protocole validé sur une situation à risque (anticoagulants, antibioprophylaxie, erreur médicamenteuse...) ?","invite":"Quelle situation, qui l'a validé, comment est-il évalué ?","non":"Choisissez une situation à risque fréquente chez vous et rédigez un protocole d'une page avec les référents concernés.","sources":["ACO26","SFAR-ABP","EM24"],"prio":2},{"id":"q11","item":"p1_8","q":"Une EPP ou un audit portant sur la sécurité a-t-il été réalisé dans votre établissement cette année ?","invite":"Sujet, méthode, résultat, actions décidées ?","non":"Proposez à la cellule qualité un audit simple, par exemple l'antibioprophylaxie ou le remplissage de la check-list.","sources":["SFAR-ABP"],"prio":1},{"id":"q12","item":"p1_4","q":"Avez-vous une communication, une publication ou un travail de recherche sur la gestion des risques ?","invite":"Titre, support, date, auteurs (initiales) ?","non":"Pas obligatoire : un cas clinique ou une analyse d'EIAS peut faire une bonne communication.","sources":[],"prio":0},{"id":"q13","item":"p1_5","q":"Un membre de l'équipe a-t-il suivi un parcours thématique du congrès SFAR cette année ?","invite":"Quel parcours, quelles retombées pour l'équipe ?","non":"Pensez à noter le parcours suivi au prochain congrès et à photographier l'attestation de présence.","sources":[],"prio":0},{"id":"q20","item":"p2_0","q":"Avez-vous suivi une formation en gestion des risques cette année (DPC, e-learning, congrès, débriefings CFAR) ?","invite":"Intitulé, date, durée en heures, médecin concerné (initiales) ?","non":"Il faut 12 heures sur les 4 ans, par médecin. Les débriefings et l'e-learning du CFAR comptent.","sources":["DEB1","DEB2","DEB3","DEB4","DEB5","DEB6"],"prio":3,"aide":"Obligatoire : 12 h sur le cycle."},{"id":"q21","item":"p2_1","q":"Un médecin a-t-il suivi un congrès ou une formation en anesthésie-réanimation avec retour à l'équipe ?","invite":"Quel congrès ou diplôme, quel retour, quel changement de pratique ?","non":"Après un congrès, présentez en 10 minutes ce que vous avez retenu à l'équipe : cela vaut une activité.","sources":[],"prio":1},{"id":"q22","item":"p2_5","q":"Avez-vous pris connaissance de la dernière recommandation de votre domaine (par exemple allergologie, anticoagulants, erreurs médicamenteuses) et l'avez-vous intégrée à un protocole ?","invite":"Laquelle, et qu'avez-vous modifié ?","non":"Choisissez une recommandation récente, lisez la fiche de synthèse et mettez à jour un protocole en conséquence.","sources":["ALL25","ACO26","EM24","DIAB25"],"prio":2},{"id":"q23","item":"p2_6","q":"Un membre participe-t-il à une instance de l'établissement (CLIN, CLUD, CLAN, CME, COMEDIMS, hémovigilance) ?","invite":"Quelle instance, qui (initiales), quel apport ?","non":"Un siège dans une commission de l'établissement vaut une activité : renseignez-vous sur les postes vacants.","sources":[],"prio":1},{"id":"q24","item":"p2_8","q":"Une évaluation des pratiques (audit, patient traceur, indicateurs) a-t-elle été faite sur votre discipline ?","invite":"Sujet, résultat, action décidée ?","non":"Proposez une EPP courte à la cellule qualité de l'établissement.","sources":["SFAR-ABP"],"prio":1},{"id":"q25","item":"p2_9","q":"Participez-vous à un registre de pratiques (par exemple celui de la SFAR) ?","invite":"Quel registre, combien d'inclusions ?","non":"Pas obligatoire : les registres de la SFAR acceptent de nouvelles équipes.","sources":[],"prio":0},{"id":"q30","item":"p3_0","q":"La check-list « Sécurité du patient au bloc opératoire » est-elle utilisée à chaque intervention, avec le temps 3 réalisé ?","invite":"Mode (papier ou informatisé), personnalisée ou standard, résultat de votre dernière évaluation ?","non":"Faites un audit court du remplissage complet de la check-list (un échantillon de dossiers suffit).","sources":["HAS-CL","HAS-CL22"],"prio":3,"aide":"Obligatoire chaque année."},{"id":"q31","item":"p3_0","q":"Avez-vous testé la maturité de votre équipe avec la grille « Check-list » ?","invite":"Quel est le résultat et que décidez-vous ?","non":"Remplissez la grille de maturité de la check-list : elle sert à mesurer la progression sur 4 ans.","sources":[],"prio":3,"outil":{"label":"Grille de maturité Check-list","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-checklist.html"},"aide":"Obligatoire chaque année."},{"id":"q32","item":"p3_1","q":"Un staff multiprofessionnel (programmation, dossier difficile) existe-t-il dans votre établissement ?","invite":"Fréquence, participants, exemples de décisions ?","non":"Proposez un staff court et régulier de programmation opératoire avec le cadre de bloc et les chirurgiens.","sources":[],"prio":1},{"id":"q33","item":"p3_2","q":"Avez-vous travaillé sur les facteurs humains ou les interruptions de tâche ?","invite":"Quelle formation ou quelle action, quel résultat ?","non":"Le guide HAS-SFAR-CFAR sur les interruptions de tâche propose des actions simples à tester.","sources":["IT20","FHS22"],"prio":1},{"id":"q34","item":"p3_5","q":"Un atelier CRM (Crew Resource Management) a-t-il eu lieu dans votre équipe ?","invite":"Date, organisme, participants, enseignements ?","non":"Informez-vous auprès de votre établissement ou d'un organisme de simulation.","sources":[],"prio":0},{"id":"q35","item":"p3_7","q":"Un travail a-t-il été mené sur les conflits et la communication dans l'équipe (campagne « 1 patient, 1 équipe ») ?","invite":"Quelle action (affichage, réunion, formation) ?","non":"Organisez une réunion de libre parole sur la communication au bloc.","sources":[],"prio":1},{"id":"q36","item":"p3_9","q":"Une charte de coopération entre anesthésistes-réanimateurs et chirurgiens existe-t-elle dans votre établissement ?","invite":"Date, contenu principal, dernière mise à jour ?","non":"Proposez de rédiger une charte à partir de la fiche HAS-CFAR sur la coopération.","sources":["SSP-COOP"],"prio":1},{"id":"q37","item":"p3_13","q":"Disposez-vous d'un chariot d'urgence vérifié et d'une organisation pour les urgences vitales dans l'établissement ?","invite":"Où, qui le contrôle, quelle fréquence, comment l'équipe est-elle formée ?","non":"Vérifiez le contrôle du chariot et demandez le protocole d'urgence vitale intra-hospitalière à la direction.","sources":["UVIH26","UV23"],"prio":2,"aide":"Situation à risque propre à l'établissement."},{"id":"q38","item":"p3_10","q":"Un programme de récupération améliorée (RAAC) est-il en place avec l'équipe chirurgicale ?","invite":"Quelles spécialités, quels protocoles, quel suivi ?","non":"Pas obligatoire : le programme d'optimisation périopératoire donne un cadre simple.","sources":["POP22"],"prio":0},{"id":"q39","item":"p3_14","q":"Une enquête sur la culture de sécurité a-t-elle été réalisée ?","invite":"Outil utilisé, résultats, actions ?","non":"Informez-vous auprès de la cellule qualité : les enquêtes de culture de sécurité sont souvent déjà disponibles.","sources":[],"prio":0},{"id":"q40","item":"p4_2","q":"Avez-vous testé votre risque d'addiction ou d'épuisement avec les questionnaires SMART du CFAR ?","invite":"Qu'avez-vous fait de ces résultats (sans les détailler si vous préférez) ?","non":"Les questionnaires sont confidentiels : à faire une fois par an, seul ou en équipe.","sources":[],"prio":2,"aide":"Rien de nominatif n'est demandé."},{"id":"q41","item":"p4_9","q":"Votre équipe a-t-elle fait les autotests CFAR en commun et identifié ses points de difficulté ?","invite":"Quels tests, quel enseignement collectif ?","non":"Proposez un temps d'équipe pour faire un test ensemble et en discuter les résultats globaux.","sources":[],"prio":1},{"id":"q42","item":"p4_10","q":"Avez-vous engagé une démarche d'écoconception des soins (déchets, gaz, produits) ?","invite":"Quelle action, quel premier résultat ?","non":"Faites l'état des lieux avec la grille de maturité de l'éco-conception, puis choisissez une action simple.","sources":["ENV22"],"prio":1,"outil":{"label":"Grille de maturité Éco-conception","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-ecoconception.html"}},{"id":"q43","item":"p4_0","q":"Une formation sur la santé du médecin (radioprotection, DIU, e-learning) a-t-elle été suivie ?","invite":"Intitulé, date, médecin concerné (initiales) ?","non":"Vérifiez la radioprotection : c'est souvent la plus simple à faire valoir.","sources":[],"prio":1},{"id":"q44","item":"p4_3","q":"Savez-vous comment repérer et aider un collègue en difficulté (burn-out, addiction, sommeil) ?","invite":"Quels outils ou contacts connaissez-vous dans votre équipe ?","non":"Écrivez, en équipe, la personne et la démarche à suivre en cas de difficulté d'un collègue.","sources":[],"prio":1},{"id":"q50","item":"p5_5","q":"Les fiches d'information et de consentement du patient sont-elles à jour ?","invite":"Quelles fiches, quelle dernière mise à jour ?","non":"Faites vérifier les fiches avec le service qualité et les sociétés savantes.","sources":[],"prio":1},{"id":"q51","item":"p5_9","q":"Avez-vous recueilli le récit d'un patient après un événement indésirable ?","invite":"Contexte (sans nom), enseignement retenu ?","non":"À tester sur un prochain EIAS : la parole du patient enrichit l'analyse.","sources":[],"prio":1},{"id":"q52","item":"p5_10","q":"Un patient traceur ou une enquête de satisfaction a-t-elle été menée dans votre périmètre ?","invite":"Quel programme, quels résultats ?","non":"Demandez à la cellule qualité les résultats récents des indicateurs de satisfaction (e-Satis).","sources":[],"prio":0},{"id":"q53","item":"p5_3","q":"Une action d'amélioration de l'accueil ou de l'organisation des soins a-t-elle été menée ?","invite":"Quelle action, quel retour des patients ?","non":"Demandez aux patients et aux équipes une amélioration simple à tester.","sources":[],"prio":0},{"id":"q60","item":"p1_6","type":"qcm","prio":3,"titre":"Chariot d'intubation difficile : contenu","q":"Que comporte votre chariot (ou trousse) d'intubation difficile ?","options":["Un vidéolaryngoscope","Une bougie d'intubation ou un mandrin long béquillé","Des dispositifs supraglottiques de 2e génération","Un matériel d'abord trachéal d'urgence (kit de cricothyroïdotomie)","Un contrôle périodique tracé (contenu, dates de péremption)"],"nc":"Non concerné : nous n'avons pas de chariot d'intubation difficile","non":"Constituez un chariot ou une trousse d'intubation difficile, accessible en moins de 2 minutes dans chaque site d'anesthésie, avec l'algorithme de conduite à tenir. Voir la recommandation SFAR sur l'intubation difficile.","axe":"Complétez le chariot avec les éléments manquants et tracez un contrôle périodique (par exemple tous les mois).","ok":"Pensez à le faire contrôler et à garder la trace du contrôle.","sources":["HAS-GDR"],"aide":"Situation à risque : intubation difficile non prévue."},{"id":"q61","item":"p3_0","type":"qcm","prio":2,"titre":"Check-list sécurité du patient au bloc : temps réalisés","q":"Quels temps de la check-list « Sécurité du patient au bloc opératoire » sont réalisés dans votre bloc ?","options":["Avant l'induction anesthésique","Avant l'incision (time-out), à voix haute avec toute l'équipe","Avant la sortie de salle","Un audit de remplissage a été fait dans l'année"],"nc":"Non concerné : nous n'utilisons pas la check-list","non":"Mettez en place la check-list HAS à chaque intervention, avec ses trois temps, puis faites un audit court de remplissage.","axe":"Complétez les temps manquants et faites un audit court de remplissage sur quelques dossiers.","ok":"Gardez la trace de l'audit pour votre bilan.","sources":["HAS-GDR"]},{"id":"q62","item":"p2_10","q":"Avez-vous fait des quiz du CFAR Quiz cette année pour tester vos connaissances sur les recommandations ?","invite":"Combien de quiz, sur quels thèmes, avec quels points à améliorer repérés ?","non":"Faites un quiz de quelques minutes sur un thème proche de votre pratique (par exemple l'antibioprophylaxie). Le résultat et ce que vous en retenez peuvent figurer dans votre bilan.","sources":[],"prio":1,"aide":"Autre activité d'amélioration des pratiques professionnelles.","outil":{"label":"Ouvrir le CFAR Quiz","url":"https://nicolas-acu.github.io/cfar-quiz/"}}];
-const VER = "1.26.0";
+const VER = "1.29.0";
 const CONTENU_VER = "15/12/2026";
 const LS = "cfar_engage_v1";
 
@@ -170,7 +170,10 @@ function prereq(i){
 function autoText(key, idxs){
   const list = contribsOf(key, idxs);
   const stg = stages();
-  return list.map(c => "• " + (idxs.length>1 ? stageShort(c.stage)+", " : "") + fmt(c.date) + (c.membre ? " ("+c.membre+")" : "") + " : " + c.texte.trim() + (c.heures ? " ["+c.heures+" h]" : "")).join("\n");
+  /* sans doublon, classé par date ; une même date n'est écrite qu'une fois */
+  const vus = new Set(), g = [];
+  list.forEach(c => { const tx = c.texte.trim(); const k = c.stage+"|"+c.date+"|"+(c.membre||"")+"|"+tx.toLowerCase().replace(/\s+/g," "); if(vus.has(k)) return; vus.add(k); const e = g[g.length-1]; const lab = (idxs.length>1 ? stageShort(c.stage)+", " : "") + fmt(c.date) + (c.membre ? " ("+c.membre+")" : ""); if(e && e.lab===lab) e.t.push({tx, h:c.heures}); else g.push({lab, t:[{tx, h:c.heures}]}); });
+  return g.map(e => e.t.length===1 ? "• "+e.lab+" : "+e.t[0].tx+(e.t[0].h?" ["+e.t[0].h+" h]":"") : "• "+e.lab+" :\n"+e.t.map(x => "  – "+x.tx.replace(/\n+/g," ")+(x.h?" ["+x.h+" h]":"")).join("\n")).join("\n");
 }
 function textKey(i,key){ return i+"|"+key; }
 function finalText(i,key){ const k = textKey(i,key); return (k in S.textes) ? S.textes[k] : autoText(key, compiled(i)); }
@@ -178,6 +181,35 @@ function finalText(i,key){ const k = textKey(i,key); return (k in S.textes) ? S.
 /* ---------- prompts IA (sans relais : copiés vers l'IA de l'engagé) ---------- */
 const REGLES_IA = "Règles : n'inclus aucun nom de patient, de médecin ou d'établissement ni aucun identifiant ; n'invente rien ; conserve les chiffres, dates, thèmes et décisions ; style factuel, à la première personne du pluriel.";
 function promptPreuve(key){ const it = ITEM[key]; return "Tu m'aides à renseigner le bilan d'accréditation CFAR (SIAM).\nItem : « "+it.a.nom.replace(" (OBLIGATOIRE)","")+" »\nAttendus : "+(it.a.attendus||"").replace(/\n+/g," ")+"\n\nLe document joint est une preuve (protocole, attestation, grille de maturité, compte rendu...). Résume-le en 10 lignes maximum pour cet item : ce qui a été fait, quand, avec qui (initiales), les chiffres clés et les actions décidées.\n"+REGLES_IA+"\nSi une information utile manque, pose-moi la question à la fin."; }
+function promptActivite(i,key){
+  const it = ITEM[key], idxs = compiled(i), list = contribsOf(key, idxs);
+  const L = c => "- "+fmt(c.date)+(c.membre?" ("+c.membre+")":"")+" : "+String(c.texte).trim().replace(/\n+/g," / ")+(c.heures?" ["+c.heures+" h]":"");
+  const vus = new Set(); const dedup = c => { const k = String(c.texte).toLowerCase().replace(/\s+/g," ").trim(); if(vus.has(k)) return false; vus.add(k); return true; };
+  const grille = list.filter(c => c.source!=="has" && /grille de maturit/i.test(c.texte)).filter(dedup);
+  const has = list.filter(c => c.source==="has").filter(dedup);
+  const perso = list.filter(c => c.source!=="has" && !/grille de maturit/i.test(c.texte)).filter(dedup);
+  const modif = (textKey(i,key) in S.textes) ? S.textes[textKey(i,key)] : "";
+  const prio = n => /[ée]margement/i.test(n)?1:/attestation/i.test(n)?2:/grille/i.test(n)?3:/protocole|proc[ée]dure/i.test(n)?4:/compte[- ]rendu|r[ée]union|convocation|ordre du jour|PV\b/i.test(n)?5:/certificat|dipl[oô]me|programme/i.test(n)?6:9;
+  const justifs = []; list.forEach(c => { const nom = (c.pj && S.pj && S.pj[c.pj] && S.pj[c.pj].nom) || c.preuve || ""; if(nom && !justifs.includes(nom)) justifs.push(nom); });
+  const top = justifs.slice().sort((a,b) => prio(a)-prio(b)).slice(0,4).map(n => n.replace(/\.[A-Za-z0-9]{2,4}$/,""));
+  const bloc = (titre, l) => l.length ? "\n"+titre+" :\n"+l.map(L).join("\n")+"\n" : "";
+  return "Tu m'aides à rédiger le texte d'UNE activité de mon bilan d'accréditation CFAR, à coller dans le SIAM ("+stages()[i]+").\n\n"+
+  "Intitulé de l'activité : « "+it.a.nom.replace(" (OBLIGATOIRE)","")+" »\nAttendus : "+(it.a.attendus||"").replace(/\n+/g," ")+"\n\n"+
+  "Matière à ta disposition, classée par ordre d'importance :\n"+
+  (modif ? "\n0. Texte déjà rédigé ou ajusté par moi (à respecter et à améliorer, sans le trahir) :\n"+modif+"\n" : "")+
+  bloc("1. Mon travail personnel et mes propres mots (PRIORITAIRE)", perso)+
+  bloc("2. Outils institutionnels que j'ai utilisés, par exemple une grille de maturité (IMPORTANT)", grille)+
+  bloc("3. Données de la certification de l'établissement par la HAS (travail collectif : appui et preuve)", has)+
+  (!perso.length && !grille.length && !modif ? "\n(Je n'ai pas encore saisi de travail personnel pour cette activité : appuie-toi sur les données HAS, et signale-le-moi à la fin pour que je le complète.)\n" : "")+
+  "\nJustificatifs : "+(justifs.length ? justifs.length+" justificatif(s) enregistré(s) pour cette activité ; les plus pertinents : "+top.join(" ; ")+"." : "aucun justificatif enregistré à ce jour.")+"\n"+
+  "\nConsigne :\n"+
+  "1. NE FAIS PAS UNE LISTE de mes entrées. Sélectionne seulement ce qui répond à l'intitulé et aux attendus de l'activité, et laisse de côté le reste.\n"+
+  "2. Mets en avant, dans cet ordre : mon travail personnel et ce que j'ai écrit moi-même ; les outils institutionnels utilisés et leur résultat ; puis, en une phrase au plus, le travail collectif attesté par la HAS. Les données HAS servent de preuve ou de contexte : ne les laisse jamais dominer le texte, et ne les cite que si elles apportent une preuve que mon travail personnel ne donne pas.\n"+
+  "3. Rédige un seul texte fluide et intelligible, de 5 à 8 lignes au plus, comme si j'étais le médecin qui l'écrivait : première personne, factuel, concis, efficace et rigoureux, en phrases complètes. Garde les chiffres, dates, thèmes et décisions, et cite la source quand elle est donnée.\n"+
+  "4. Justificatifs : indique en une courte phrase qu'ils existent, en ne citant que les 2 ou 3 plus pertinents (feuille d'émargement, attestation de formation, PDF de la grille de maturité, protocole rédigé, compte rendu de réunion…), sans les énumérer tous. S'il n'y en a aucun, dis-le-moi à la fin et propose le justificatif le plus utile à produire pour cette activité.\n"+
+  "5. N'invente rien. Si une information utile manque, pose-moi la question à la fin.\n\n"+
+  (it.a.exemple ? "Exemple de rédaction proposé par le CFAR pour cette activité (pour le style et le niveau de détail attendus, à adapter, à ne pas recopier) : « "+String(it.a.exemple).replace(/\n+/g," ")+" »\n" : "")+REGLES_IA;
+}
 function promptBilan(i){
   const idxs = compiled(i); let body = "";
   PILIERS.forEach(p => { p.activites.forEach((a,k) => { const key = p.id+"_"+k; const t = autoText(key, idxs); if(t) body += "\n### "+p.nom+" — "+a.nom.replace(" (OBLIGATOIRE)","")+"\n"+t+"\n"; }); });
@@ -305,17 +337,20 @@ function vQuiz0(){
   const header0 = `<div class="muted" style="margin-bottom:6px">${esc(it.pnom)} · ${esc(short(it.a.nom,90))}${it.a.obligatoire ? ' · <b>obligatoire</b>':""}</div>`;
   const header = header0;
   if(q.type==="qcm") return vQcm(q, step, header, srcHtml);
-  if(step==="q") return `<div class="qcard">${header}<h2>${esc(q.q)}</h2>${q.aide ? `<p class="muted">${esc(q.aide)}</p>`:""}
-    <div class="btns"><button class="btn mint" data-act="qoui">Oui</button><button class="btn sec" data-act="qnon">Pas encore</button><button class="btn ghost" data-act="qna">Non concerné</button><button class="btn ghost" data-act="qskip">Passer</button></div></div>`;
-  if(step==="oui") return `<div class="qcard">${header}<h2>${esc(q.q)}</h2><p><b>Oui.</b> ${esc(q.invite)}</p>${vContribForm(q.item, {fromQuiz:true})}</div>`;
+  const prec = (UI.qhist||[]).length ? `<button class="btn small ghost" data-act="qprec">← Question précédente</button>` : "";
+  const outilHint = q.outil ? `<div class="entry"><b>Outil :</b> <a href="${esc(q.outil.url)}" target="_blank" rel="noopener">${esc(q.outil.label)} ↗</a><p class="muted" style="margin:4px 0 0">Remplissez-le, puis revenez ici : vous pourrez joindre son PDF ou une photo du résultat comme justificatif.</p></div>` : "";
+  if(step==="q") return `<div class="qcard">${header}<h2>${esc(q.q)}</h2>${q.aide ? `<p class="muted">${esc(q.aide)}</p>`:""}${outilHint}
+    <div class="btns"><button class="btn mint" data-act="qoui">Oui</button><button class="btn sec" data-act="qnon">Pas encore</button><button class="btn ghost" data-act="qna">Non concerné</button><button class="btn ghost" data-act="qskip">Passer</button></div>${prec?`<div class="btns">${prec}</div>`:""}</div>`;
+  if(step==="oui") return `<div class="qcard">${header}<h2>${esc(q.q)}</h2><p><b>Oui.</b> ${esc(q.invite)}</p>${outilHint}${vContribForm(q.item, {fromQuiz:true})}<div class="btns"><button class="btn small ghost" data-act="qretour">← Revenir à la question</button></div></div>`;
   return `<div class="qcard">${header}<h2>${esc(q.q)}</h2><div class="entry" style="border-color:var(--coral)"><b>À faire :</b><p>${esc(q.non)}</p></div>${srcHtml}
-    <div class="btns"><button class="btn mint" data-act="qrappel">Je m'en occupe, rappelez-moi</button><button class="btn ghost" data-act="qskip">Question suivante</button></div></div>`;
+    <div class="btns"><button class="btn mint" data-act="qrappel">Je m'en occupe, rappelez-moi</button><button class="btn sec" data-act="qoui">En fait, c'est fait : l'enregistrer</button><button class="btn ghost" data-act="qskip">Question suivante</button></div><div class="btns"><button class="btn small ghost" data-act="qretour">← Revenir à la question</button></div></div>`;
 }
 function vQcm(q, step, header, srcHtml){
   if(step==="qres"){ const r = UI.qa.res;
     return `<div class="qcard">${header}<h2>${esc(q.q)}</h2>
     ${r.saved ? `<div class="entry"><div class="meta">Ajouté à votre carnet</div><p>${esc(r.texte)}</p></div>` : `<p class="muted">Rien n'a été ajouté au carnet.</p>`}
     ${r.manque.length ? `<div class="entry" style="border-color:var(--coral)"><b>Axe d'amélioration (ajouté à vos axes) :</b><p>${esc(r.manque.length===q.options.length && r.nc ? q.non : (q.axe||q.non))}</p>${r.nc ? "" : `<p>À compléter : ${r.manque.map(esc).join(" ; ")}.</p>`}</div>${srcHtml}` : `<p><b>Rien à corriger.</b> ${esc(q.ok||"Votre situation est conforme à l'attendu.")}</p>`}
+    ${q.outil ? `<div class="entry"><b>Outil :</b> <a href="${esc(q.outil.url)}" target="_blank" rel="noopener">${esc(q.outil.label)} ↗</a><div class="btns"><button class="btn small mint" data-act="grilleok" data-key="${q.item}" data-lab="${esc(q.outil.label)}">J'ai rempli l'outil : joindre le justificatif</button></div></div>` : ""}
     <div class="btns"><button class="btn mint" data-act="qsuite">Question suivante</button></div></div>`; }
   return `<div class="qcard">${header}<h2>${esc(q.q)}</h2><p class="muted">Cochez tout ce qui s'applique.${q.aide?" "+esc(q.aide):""}</p>
   ${q.options.map((o,i)=>`<label class="qo"><input type="checkbox" data-qcm="${i}"><span>${esc(o)}</span></label>`).join("")}
@@ -368,7 +403,7 @@ function grilleMat(key){
   const a = ITEM[key].a; const gs = [];
   (a.motscles||[]).filter(m => /maturit/i.test(m)).forEach(m => { const e = DIDACTICIEL_REPERTOIRE.find(x => nrm(x.motcle)===nrm(m)); if(e) (e.liens||[]).forEach(l => { if(l.url && !gs.some(g => g.url===l.url)) gs.push(l); }); });
   if(!gs.length) return "";
-  return `<div class="entry" style="border-left:4px solid var(--acc);margin-top:12px"><b>Remplissez la grille de maturité de cette activité</b><p class="muted" style="margin:2px 0 6px">Elle mesure où en est votre pratique et fait apparaître les marges de progrès : c'est la meilleure base pour rédiger votre entrée et suivre vos progrès d'une année sur l'autre.</p><div class="btns">${gs.map(l => `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">Ouvrir : ${esc(l.label)} ↗</a>`).join("")}</div></div>`;
+  return `<div class="entry" style="border-left:4px solid var(--acc);margin-top:12px"><b>Remplissez la grille de maturité de cette activité</b><p class="muted" style="margin:2px 0 6px">Elle mesure où en est votre pratique et fait apparaître les marges de progrès : c'est la meilleure base pour rédiger votre entrée et suivre vos progrès d'une année sur l'autre.</p><div class="btns">${gs.map(l => `<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">Ouvrir : ${esc(l.label)} ↗</a>`).join("")}<button class="btn small mint" data-act="grilleok" data-key="${key}" data-lab="${esc(gs[0].label)}">J'ai rempli la grille : l'ajouter à mon carnet</button></div><p class="muted" style="margin:6px 0 0;font-size:13px">Un clic sur le second bouton prépare l'entrée et ouvre le choix du fichier : le PDF ou la photo de la grille remplie est gardé dans votre navigateur.</p></div>`;
 }
 function vItem(key){
   const it = ITEM[key], cur = Math.min(curStage(), stages().length-1), a = it.a;
@@ -376,7 +411,7 @@ function vItem(key){
   const qs = QUESTIONS.filter(q=>q.item===key); const srcCodes = [...new Set(qs.flatMap(q=>q.sources))].map(c=>SOURCES[c]).filter(s=>s && s.u && s.u.length>25);
   const tools = qs.filter(q=>q.outil).map(q=>q.outil);
   const entries = list.length ? list.map(c => UI.edit===c.id ? `<div class="entry">${vContribForm(key,{edit:c})}</div>` : `<div class="entry"><div class="meta">${fmt(c.date)}${c.membre?" · "+esc(c.membre):""}${c.heures?" · "+esc(c.heures)+" h":""}${c.preuve?" · preuve : "+esc(c.preuve):""}${pjLink(c)}</div><p>${esc(c.texte)}</p><div class="btns"><button class="btn small ghost" data-act="modifier" data-id="${c.id}">Modifier</button><button class="btn small danger" data-act="suppr" data-id="${c.id}">Supprimer</button></div></div>`).join("") : `<p class="muted">Aucune entrée pour cette étape.</p>`;
-  return `<div class="card"><button class="btn small ghost" data-act="retouritems">← Retour aux activités</button><div class="kick" style="margin-top:10px">${esc(it.pnom)}${a.obligatoire?" · obligatoire":""}</div><h2>${esc(a.nom.replace(" (OBLIGATOIRE)",""))}</h2>
+  return `<div class="card">${UI.from==="bilan" ? `<button class="btn small ghost" data-act="retourbilan">← Retour à mon bilan</button>` : `<button class="btn small ghost" data-act="retouritems">← Retour aux activités</button>`}<div class="kick" style="margin-top:10px">${esc(it.pnom)}${a.obligatoire?" · obligatoire":""}</div><h2>${esc(a.nom.replace(" (OBLIGATOIRE)",""))}</h2>
   <details open><summary>Ce qui est attendu</summary><p style="white-space:pre-wrap;margin:4px 0">${esc(a.attendus||"")}</p></details>
   ${a.exemple ? `<details open><summary>Exemple de rédaction</summary><p style="white-space:pre-wrap;margin:4px 0">${esc(a.exemple)}</p></details>` : ""}
   ${(a.motscles||[]).length ? `<div style="margin:6px 0">${a.motscles.map(m=>LIENS_MOTS[m] ? `<a class="chip" href="${esc(LIENS_MOTS[m])}" target="_blank" rel="noopener">${esc(m)} ↗</a>` : `<span class="chip">${esc(m)}</span>`).join("")}</div>`:""}
@@ -392,6 +427,7 @@ function vBilan(){
   const idxs = compiled(sv); const pr = prereq(sv); const done = !!S.valides[sv];
   const head = `<div class="card"><div class="kick">Accréditation</div><h2>Je gère mon bilan</h2><label for="b_stage">Étape</label><select id="b_stage">${st.map((s,i)=>`<option value="${i}" ${i===sv?"selected":""}>${esc(s)}${S.valides[i]?" ✓":""}</option>`).join("")}</select>
   <div style="margin-top:10px">${vFrise()}</div>
+  <p class="muted" style="margin:10px 0 0">Ici, vous relisez et mettez en forme le texte de chaque activité avant de le copier dans le SIAM. Pour ajouter, modifier ou supprimer une entrée, joindre une preuve, voir les attendus et un exemple : « Modifier dans mes activités ».</p>
   ${isAccred(sv) ? `<p class="muted">Le bilan d'accréditation reprend votre travail des ${idxs.length} étapes précédentes et de l'année en cours : ${idxs.map(i=>esc(stageShort(i))).join(", ")}.</p>`:""}
   <div style="margin-top:8px"><span class="chip ${pr.rmm?"ok":"ko"}">${pr.rmm?"✓":"○"} RMM / CREX / REMED</span><span class="chip ${pr.cl?"ok":"ko"}">${pr.cl?"✓":"○"} Check-list</span><span class="chip ${pr.eias>=pr.eiasAtt?"ok":"ko"}">EIAS ${pr.eias}/${pr.eiasAtt}</span>${grChips()}</div>
   ${done ? `<p class="muted" style="margin:8px 0 0">Bilan déposé dans le SIAM le ${fmt(S.valides[sv])}.</p>` : ""}</div>`;
@@ -399,8 +435,8 @@ function vBilan(){
     let nb = 0;
     const rows = p.activites.map((a,k) => { const key = p.id+"_"+k; const t = finalText(sv,key); const manque = !t.trim(); if(!manque) nb++; const mod = (textKey(sv,key) in S.textes);
       const titre = `<b>${esc(short(a.nom,150))}</b>${a.obligatoire?' <span class="chip ko">obligatoire</span>':""}`;
-      return manque ? `<div class="entry"><div>${titre}</div><p class="muted" style="margin:2px 0 0">Rien d'enregistré. <a href="#" data-act="item" data-key="${key}">Ajouter une entrée</a> ou répondre aux questions de votre fil rouge.</p></div>`
-        : `<div class="entry"><div>${titre}</div><textarea data-bt="${key}" aria-label="Texte du bilan pour cet item">${esc(t)}</textarea><div class="btns"><button class="btn small" data-act="copyitem" data-key="${key}">Copier pour le SIAM</button>${mod?`<button class="btn small ghost" data-act="resetitem" data-key="${key}">Revenir au texte automatique</button>`:""}</div></div>`; }).join("");
+      return manque ? `<div class="entry"><div>${titre}</div><p class="muted" style="margin:2px 0 0">Rien d'enregistré. <a href="#" data-act="itembilan" data-key="${key}">Remplir cette activité</a> ou répondre aux questions de votre fil rouge.</p></div>`
+        : `<div class="entry"><div>${titre}</div><textarea data-bt="${key}" aria-label="Texte du bilan pour cette activité">${esc(t)}</textarea><div class="btns"><button class="btn small" data-act="copyitem" data-key="${key}">Copier pour le SIAM</button><button class="btn small sec" data-act="promptact" data-key="${key}">Rédiger avec mon IA</button><button class="btn small ghost" data-act="itembilan" data-key="${key}">Modifier dans mes activités</button>${mod?`<button class="btn small ghost" data-act="resetitem" data-key="${key}">Revenir au texte automatique</button>`:""}</div>${UI.prompt && UI.prompt.act===key ? `<div style="margin-top:10px"><p class="muted" style="margin:0 0 4px">Copiez ce message dans votre assistant IA, relisez sa réponse, puis collez-la ci-dessus (ou directement dans le SIAM). Vous restez l'auteur du bilan.</p><pre class="pr">${esc(UI.prompt.text)}</pre><div class="btns"><button class="btn small" data-act="copyprompt">Copier le message</button></div></div>`:""}</div>`; }).join("");
     const oblig = p.activites.some((a,k) => a.obligatoire && !finalText(sv,p.id+"_"+k).trim());
     return `<details class="card" data-bp="${p.id}" ${(UI.bp||{})[p.id]?"open":""}><summary><b>${esc(p.nom)}</b> <span class="chip ${nb?"ok":""}">${nb}/${p.activites.length} activité(s) renseignée(s)</span>${oblig?' <span class="chip ko">obligatoire à compléter</span>':""}</summary>${rows}</details>`; }).join("");
   const outils = `<details class="card"><summary><b>Outils de rédaction</b> <span class="muted">(facultatif)</span></summary>
@@ -487,24 +523,29 @@ const ACT = {
       S.contribs.push({id:uid(), item:q.item, stage, date:todayISO(), membre:"", heures:"", preuve:"", texte:res.texte, source:"quiz"}); res.saved = true; }
     if(manque.length) axeAdd({src:"quiz", qid:q.id, item:q.item, texte: nc ? q.non : (q.axe||q.non)+" À compléter : "+manque.join(" ; ")+"."}); else axeClose(q.id);
     S.reps[q.id] = {rep: manque.length ? "non" : "oui", stage, date:todayISO()}; touch(); UI.qa = {id:q.id, step:"qres", res}; render(); },
-  qsuite(){ UI.qa = null; render(); window.scrollTo(0,0); },
+  qsuite(){ if(UI.qa) qpush(UI.qa.id); UI.qa = null; render(); window.scrollTo(0,0); },
+  qprec(){ const id = (UI.qhist||[]).pop(); if(!id) return; UI.qskip = (UI.qskip||[]).filter(x => x!==id); UI.qa = {id, step:"q"}; render(); window.scrollTo(0,0); },
+  qretour(){ const q = nextOrCurrent(); UI.qa = {id:q.id, step:"q"}; render(); },
   qoui(){ const q = nextOrCurrent(); UI.qa = {id:q.id, step:"oui"}; render(); },
   qnon(){ const q = nextOrCurrent(); UI.qa = {id:q.id, step:"non"}; render(); },
-  qna(){ const q = nextOrCurrent(); S.reps[q.id] = {rep:"na", stage:curStage(), date:todayISO()}; touch(); UI.qa = null; render(); },
-  chain(){ UI.qskip = []; UI.qa = null; UI.chain = {total: candidates().length}; UI.tab = "quiz"; render(); window.scrollTo(0,0); },
+  qna(){ const q = nextOrCurrent(); qpush(q.id); S.reps[q.id] = {rep:"na", stage:curStage(), date:todayISO()}; touch(); UI.qa = null; render(); },
+  chain(){ UI.qhist = []; UI.qskip = []; UI.qa = null; UI.chain = {total: candidates().length}; UI.tab = "quiz"; render(); window.scrollTo(0,0); },
   chainstop(){ UI.only = null; UI.chain = null; UI.qa = null; UI.tab = "items"; render(); window.scrollTo(0,0); },
-  qskip(){ const q = nextOrCurrent(); UI.qskip.push(q.id); UI.qa = null; render(); },
-  qrappel(){ const q = nextOrCurrent(); axeAdd({src:"quiz", qid:q.id, item:q.item, texte:q.non}); S.reps[q.id] = {rep:"non", stage:curStage(), date:todayISO()}; touch(); UI.qa = null; toast("Je vous reposerai la question dans une semaine."); render(); },
+  qskip(){ const q = nextOrCurrent(); qpush(q.id); UI.qskip.push(q.id); UI.qa = null; render(); },
+  qrappel(){ const q = nextOrCurrent(); qpush(q.id); axeAdd({src:"quiz", qid:q.id, item:q.item, texte:q.non}); S.reps[q.id] = {rep:"non", stage:curStage(), date:todayISO()}; touch(); UI.qa = null; toast("Je vous reposerai la question dans une semaine."); render(); },
   ajouter(el){ saveContrib(el.getAttribute("data-item"), null, el.getAttribute("data-quiz")==="1"); },
   majentree(el){ saveContrib(el.getAttribute("data-item"), el.getAttribute("data-id"), false); },
   annuler(){ UI.edit = null; UI.adding = null; UI.cf = null; if(UI.qa) UI.qa.step = "q"; render(); },
   dictee(el){ dictate(el.getAttribute("data-id")); },
-  item(el){ UI.tab = "items"; UI.item = el.getAttribute("data-key"); UI.prompt = null; render(); window.scrollTo(0,0); },
-  retouritems(){ UI.item = null; UI.edit = null; UI.adding = null; UI.prompt = null; render(); },
+  item(el){ UI.from = null; UI.tab = "items"; UI.item = el.getAttribute("data-key"); UI.prompt = null; render(); window.scrollTo(0,0); },
+  retouritems(){ UI.from = null; UI.item = null; UI.edit = null; UI.adding = null; UI.prompt = null; render(); },
   ajouterform(el){ UI.adding = el.getAttribute("data-key"); UI.cf = null; render(); },
   modifier(el){ UI.edit = el.getAttribute("data-id"); UI.cf = null; render(); },
   suppr(el){ if(!confirm("Supprimer cette entrée ?")) return; const id = el.getAttribute("data-id"); S.contribs = S.contribs.filter(c=>c.id!==id); touch(); render(); },
   promptpreuve(el){ const key = el.getAttribute("data-key"); UI.prompt = {key, text: promptPreuve(key)}; render(); },
+  itembilan(el){ UI.from = "bilan"; const k = el.getAttribute("data-key"); UI.tab = "items"; UI.item = k; UI.prompt = null; UI.bp = UI.bp||{}; UI.bp[ITEM[k].pid] = true; render(); window.scrollTo(0,0); },
+  retourbilan(){ UI.tab = "bilan"; UI.from = null; const k = UI.item; UI.item = null; render(); const el = k && document.querySelector('[data-bt="'+k+'"]'); if(el && el.scrollIntoView) el.scrollIntoView({block:"center"}); },
+  promptact(el){ const key = el.getAttribute("data-key"); const sv = UI.stageView!=null?UI.stageView:Math.min(curStage(),stages().length-1); UI.prompt = {act:key, text: promptActivite(sv,key)}; render(); },
   promptbilan(){ const sv = UI.stageView!=null?UI.stageView:Math.min(curStage(),stages().length-1); UI.prompt = {bilan:true, text: promptBilan(sv)}; render(); },
   copyprompt(){ copy(UI.prompt.text, "Message copié : collez-le dans votre assistant IA."); },
   copyitem(el){ const sv = UI.stageView!=null?UI.stageView:Math.min(curStage(),stages().length-1); copy(finalText(sv, el.getAttribute("data-key")), "Texte copié : collez-le dans le SIAM."); },
@@ -527,14 +568,18 @@ const ACT = {
   },
   reset(){ if(!confirm("Effacer toutes vos données sur cet appareil ? Pensez à exporter d'abord.")) return; S = blank(); persist(); UI.tab = "home"; render(); }
 };
+function qpush(id){ UI.qhist = UI.qhist||[]; if(UI.qhist[UI.qhist.length-1]!==id) UI.qhist.push(id); }
 function nextOrCurrent(){ return UI.qa ? QUESTIONS.find(x=>x.id===UI.qa.id) : nextQuestion(); }
 function saveContrib(key, id, fromQuiz){
   const pre = "c_"+(id||"new"); const texte = val(pre+"_txt").trim();
   if(!texte){ toast("Écrivez au moins une phrase."); return; }
   const rec = { id: id || uid(), item:key, stage: curStage()>=stages().length ? stages().length-1 : curStage(), date: val(pre+"_date") || todayISO(), membre: val(pre+"_mem"), heures: val(pre+"_h"), preuve: val(pre+"_pr").trim(), texte, source: fromQuiz?"quiz":"manuel" };
   cfCapture(pre); { const dr = (UI.cf && UI.cf.id===pre) ? UI.cf : null; let pj = dr ? dr.pj : (id ? ((S.contribs.find(x=>x.id===id)||{}).pj) : undefined); if(pj && typeof pj==="object"){ const k = uid(); S.pj = S.pj||{}; S.pj[k] = pj; pj = k; } if(pj){ rec.pj = pj; if(!rec.preuve) rec.preuve = (S.pj[pj]||{}).nom||""; } else rec.pj = ""; }
-  if(id){ const c = S.contribs.find(x=>x.id===id); if(c){ rec.stage = c.stage; rec.source = c.source; Object.assign(c, rec); } } else S.contribs.push(rec);
-  if(fromQuiz && UI.qa){ axeClose(UI.qa.id); S.reps[UI.qa.id] = {rep:"oui", stage:rec.stage, date:todayISO()}; UI.qa = null; toast("Ajouté à votre carnet."); }
+  if(fromQuiz && UI.qa) rec.qid = UI.qa.id;
+  const deja = (!id && fromQuiz && UI.qa) ? S.contribs.find(x => x.qid===UI.qa.id && x.item===key) : null;
+  if(deja){ rec.id = deja.id; rec.stage = deja.stage; if(!rec.pj) rec.pj = deja.pj; Object.assign(deja, rec); }
+  else if(id){ const c = S.contribs.find(x=>x.id===id); if(c){ rec.stage = c.stage; rec.source = c.source; Object.assign(c, rec); } } else S.contribs.push(rec);
+  if(fromQuiz && UI.qa){ qpush(UI.qa.id); axeClose(UI.qa.id); S.reps[UI.qa.id] = {rep:"oui", stage:rec.stage, date:todayISO()}; UI.qa = null; toast("Ajouté à votre carnet."); }
   else toast(id ? "Entrée modifiée." : "Entrée ajoutée.");
   UI.edit = null; UI.adding = null; UI.cf = null; touch(); render();
 }
@@ -1192,12 +1237,22 @@ const CRIT_ITEM = [
 const IQSS_ITEM = {douleur:["p2_8",[2,3]], dossier:["p2_8",[2,3]], lettre:["p3_12",[2,3]], elig:["p2_8",[2,3]], sortie:["p2_8",[2,3]], suivi:["p5_13",null], hygiene:["p1_9",null]};
 /* critère de certification des établissements -> activités du carnet qui le documentent (tableau de correspondances) */
 const PAR_CRIT = (() => { const o = {}; Object.keys(CORR.ites).forEach(k => (CORR.ites[k]||[]).forEach(c => { (o[c] = o[c]||[]).push(k); })); return o; })();
+/* Phrases complètes uniquement : jamais de coupe en milieu de phrase, jamais de points de suspension. */
+function phrasesCompletes(s, max, bare){
+  s = String(s||"").replace(/\s+/g," ").trim(); if(!s) return ""; if(bare && !/[.!?…]$/.test(s) && !/\.\.\.$/.test(s)) s += ".";
+  const parts = s.match(/[^.!?]+[.!?]+(?=\s|$)/g) || []; const ok = parts.map(x => x.trim()).filter(x => x.length>12 && !/…|\.\.\.$/.test(x));
+  if(!ok.length) return "";
+  let out = ok[0]; if(out.length>max*1.6) return "";
+  for(let i=1;i<ok.length && (out+" "+ok[i]).length<=max;i++) out += " "+ok[i];
+  return out.replace(/[.!?]+$/,"");
+}
+function minus1(s){ s = String(s||""); return /^[A-ZÉÈÀ][a-zéèàêîôûç'’]/.test(s) ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
 function shortSent(s, n){ s = String(s||"").replace(/\s+/g," ").trim(); if(s.length<=n) return s; const cut = s.slice(0,n); const k = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; ")); return (k>n*0.5 ? cut.slice(0,k+1) : cut.replace(/\s+\S*$/,"")+"…"); }
 function ventilations(){
   const out = [], multi = sites().length>1;
   sites().forEach(site => {
     const e = site.etab, r = site.rapport, tag = multi ? " ("+siteLabel(site)+")" : "", sid = site.id;
-    const add = (key, item, cpa, texte, date, titre) => out.push({id:sid+"|"+key, item, cp:cpa, texte:texte+tag, date:date||todayISO(), titre});
+    const add = (key, item, cpa, texte, date, titre, rub, frag) => out.push({id:sid+"|"+key, item, cp:cpa, texte:texte+tag, date:date||todayISO(), titre, rub, frag, sid});
     if(e){
       const c = e.certif.ref2025 || e.certif.ref2021;
       if(c){ const ch = Object.keys(c.chap).map(k => (CHAP[k]||"Chapitre "+k)+" "+c.chap[k]+" %").join(", ");
@@ -1212,13 +1267,21 @@ function ventilations(){
     if(r){
       let nc = 0;
       const parCh = {}; const FB = {"1":["","p5_13",null], "2":["","p3_12",null], "3":["","p2_6",null]};
-      r.criteres.slice().sort((a,b)=>a.s-b.s).forEach(cr => { const cc = String(cr.c).trim(), par = PAR_CRIT[cc]; const m = par ? ["", par[0], (CORR.map[par[0]]||[]).length ? [CORR.map[par[0]][0][0], CORR.map[par[0]][0][1]] : null] : (CRIT_ITEM.find(z => z[0].test(cr.l)) || FB[String(cr.c).charAt(0)]); const imp = CORR.es[cc] && CORR.es[cc].niv==="Impératif"; const ch = String(cr.c).charAt(0); parCh[ch] = parCh[ch]||0; if(!m || parCh[ch]>=5) return; parCh[ch]++; nc++;
-        add("crit"+cr.c, m[1], m[2], "Rapport de certification, critère "+cr.c+(imp?" (impératif)":"")+" ("+cr.s+" %) : "+shortSent(cr.l,150).replace(/[.…]+$/,"")+"."+(cr.s<60?" Point à améliorer.":""), r.at, "Critère "+cr.c); });
-      Object.keys(r.mots||{}).forEach(k => { const m = MOT_ITEM[k]; if(!m) return; add("mot"+k, m[0], m[1], "Rapport de certification, « "+k+" » : "+shortSent(r.mots[k][0],190), r.at, "Rapport : "+k); });
+      r.criteres.slice().sort((a,b)=>a.s-b.s).forEach(cr => { const cc = String(cr.c).trim(), par = PAR_CRIT[cc]; const m = par ? ["", par[0], (CORR.map[par[0]]||[]).length ? [CORR.map[par[0]][0][0], CORR.map[par[0]][0][1]] : null] : (CRIT_ITEM.find(z => z[0].test(cr.l)) || FB[String(cr.c).charAt(0)]); const imp = CORR.es[cc] && CORR.es[cc].niv==="Impératif"; const ch = String(cr.c).charAt(0); parCh[ch] = parCh[ch]||0; if(!m || parCh[ch]>=5) return; 
+        const fr = phrasesCompletes(cr.l,190,true); if(!fr) return; parCh[ch]++; nc++;
+        add("crit"+cr.c, m[1], m[2], "Rapport de certification, critère "+cr.c+(imp?" (impératif)":"")+" ("+cr.s+" %) : "+fr+"."+(cr.s<60?" Point à améliorer.":""), r.at, "Critère "+cr.c, "critère "+cc+(imp?" (impératif, ":" (")+cr.s+" %)"+(cr.s<60?", à améliorer":""), minus1(fr)); });
+      Object.keys(r.mots||{}).forEach(k => { const m = MOT_ITEM[k]; if(!m) return; const fr = phrasesCompletes(r.mots[k][0],190); if(!fr) return; add("mot"+k, m[0], m[1], "Rapport de certification, « "+k+" » : "+fr+".", r.at, "Rapport : "+k, k, minus1(fr)); });
     }
   });
-  const faits = S.ventil || {};
-  return out.map(o => Object.assign(o, {fait: !!faits[o.id]}));
+  const faits = S.ventil || {}; const vus = new Set(); const nrmT = s => String(s||"").toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç]+/g," ").trim();
+  return out.filter(o => { const k = o.item+"|"+nrmT(o.frag||o.texte); if(vus.has(k)) return false; vus.add(k); return true; }).map(o => Object.assign(o, {fait: !!faits[o.id]}));
+}
+/* Texte condensé : une phrase par date et par activité, sans répétition, uniquement des phrases complètes. */
+function condenseHas(g){
+  const vus = new Set(), parts = [];
+  g.forEach(o => { const f = o.frag ? (o.rub ? o.rub+" : "+o.frag : o.frag) : String(o.texte||"").replace(/\.$/,""); const k = f.toLowerCase(); if(vus.has(k)) return; vus.add(k); parts.push(f); });
+  const rap = g.every(o => /\|(crit|mot)/.test(o.id));
+  return (rap ? "Rapport de certification HAS — " : "Données HAS de l'établissement — ")+parts.join(" ; ")+".";
 }
 function ventilCard(num){
   const l = ventilations(); if(!l.length) return "";
@@ -1235,15 +1298,20 @@ Object.assign(ACT, {
   ventilok(){
     const att = !!(document.getElementById("v_att") && document.getElementById("v_att").checked); S.ventil = S.ventil || {};
     const stage = Math.min(curStage(), stages().length-1); let na = 0, nc = 0;
-    ventilations().filter(o => !o.fait).forEach(o => {
-      const box = Array.from(document.querySelectorAll("[data-v]")).find(b => b.getAttribute("data-v")===o.id); if(box && !box.checked) return;
-      const cid = uid(); S.contribs.push({id:cid, item:o.item, stage, date:o.date, membre:"", heures:"", preuve:"", texte:o.texte, source:"has"}); na++;
-      if(o.cp && att && cpAct(o.cp[0],o.cp[1])){ { const na = {id:uid(), bloc:o.cp[0], n:o.cp[1], date:o.date, note:o.texte.slice(0,300), contribId:cid, src:"has", atteste:todayISO(), deposee:false, cnpOk:false}; dpPrefill(na, {titre:o.titre, texte:o.texte, org:"Mon établissement (données HAS)"}); cp().actions.push(na); } nc++; }
-      S.ventil[o.id] = todayISO();
-    });
+    const sel = ventilations().filter(o => !o.fait).filter(o => { const box = Array.from(document.querySelectorAll("[data-v]")).find(b => b.getAttribute("data-v")===o.id); return !(box && !box.checked); });
+    /* une seule entrée par activité et par date, au texte condensé */
+    const groupes = {}; sel.forEach(o => { const k = o.item+"|"+o.date+"|"+(o.sid||""); (groupes[k] = groupes[k]||[]).push(o); });
+    Object.keys(groupes).forEach(k => { const g = groupes[k]; const o0 = g[0]; const cid = uid();
+      S.contribs.push({id:cid, item:o0.item, stage, date:o0.date, membre:"", heures:"", preuve:"", texte:condenseHas(g), source:"has"}); na++;
+      const cpo = g.find(o => o.cp && cpAct(o.cp[0],o.cp[1]));
+      if(cpo && att){ const na2 = {id:uid(), bloc:cpo.cp[0], n:cpo.cp[1], date:cpo.date, note:condenseHas(g).slice(0,300), contribId:cid, src:"has", atteste:todayISO(), deposee:false, cnpOk:false}; dpPrefill(na2, {titre:cpo.titre, texte:condenseHas(g), org:"Mon établissement (données HAS)"}); cp().actions.push(na2); nc++; }
+      g.forEach(o => { S.ventil[o.id] = todayISO(); }); });
+    sel.forEach(o => { S.ventil[o.id] = S.ventil[o.id] || todayISO(); });
     UI.vsel = {}; if(!na){ toast("Aucune ligne cochée."); return; }
     touch(); render(); toast(na+" entrée(s) versée(s) dans l'accréditation"+(nc?" et "+nc+" action(s) dans la certification":"")+".");
-  }
+  },
+  grilleok(el){ const key = el.getAttribute("data-key"), lab = el.getAttribute("data-lab")||"maturité"; UI.tab = "items"; UI.item = key; UI.adding = key; UI.cf = {id:"c_new", txt:"Grille de maturité « "+lab+" » remplie le "+fmt(todayISO())+". Niveau atteint : … Points à améliorer : …", date:todayISO()}; render();
+    const f = document.getElementById("c_new_file"); if(f){ try{ f.click(); }catch(e){} } toast("Choisissez le PDF ou la photo de la grille remplie, puis complétez le texte."); }
 });
 
 /* ---------- export du dossier de certification : zip (récapitulatif + tutoriel, tableau, justificatifs) ---------- */
@@ -1440,8 +1508,8 @@ function fileToPj(fl, cb){
   const nom = fl.name || "preuve";
   if(/^image\//.test(fl.type)){
     const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const m = 1100, k = Math.min(1, m/Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); cb({nom, type:"image/jpeg", data:cv.toDataURL("image/jpeg",0.65)}); }; im.onerror = () => cb({nom, type:fl.type, data:""}); im.src = String(rd.result); }; rd.readAsDataURL(fl);
-  } else if(fl.size <= 400000){ const rd = new FileReader(); rd.onload = () => cb({nom, type:fl.type||"application/pdf", data:String(rd.result)}); rd.readAsDataURL(fl); }
-  else cb({nom, type:fl.type, data:""});
+  } else if(fl.size <= 1000000){ const rd = new FileReader(); rd.onload = () => cb({nom, type:fl.type||"application/pdf", data:String(rd.result)}); rd.readAsDataURL(fl); }
+  else { try{ toast("Ce PDF fait "+(fl.size/1048576).toFixed(1).replace(".",",")+" Mo : trop lourd pour être gardé ici (limite 1 Mo), seul son nom est conservé. Astuce : photographiez ou capturez la page de résultat, elle sera conservée."); }catch(e){} cb({nom, type:fl.type, data:""}); }
 }
 Object.assign(ACT, {
   cpacam(){ cpCaptureAdd(); const i = document.getElementById("cpa_cam"); if(i) i.click(); },
