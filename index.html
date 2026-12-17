@@ -507,7 +507,7 @@ const COURRIERS_DEFAUT = {
   invitation_pass: {
     label: "Invitation à CFAR Pass (à l'engagé)",
     subject: "CFAR Pass : votre carnet d'accréditation et de certification",
-    body: "Bonjour,\n\nLe CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation :\n- un quiz de situations pour préparer vos bilans d'accréditation tout au long de l'année, avec vos réponses classées dans le bon item ;\n- un carnet de preuves et un bilan prêt à recopier dans le SIAM ;\n- le suivi de votre certification périodique (4 blocs, 2 actions par bloc) avec les données publiques de votre établissement.\n\nOuvrir CFAR Pass : {{lien}}\n\nVos données restent dans votre navigateur. Pensez à les exporter de temps en temps. Vous pourrez m'envoyer votre bilan depuis l'application (fichier chiffré, avec un code que vous me donnerez à part), et récupérer ici vos anciens bilans si je vous envoie le fichier correspondant.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
+    body: "Bonjour,\n\nLe CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation :\n- un « fil rouge » de questions de situations pour alimenter vos activités et préparer vos bilans tout au long de l'année, avec vos réponses classées dans le bon item ;\n- un carnet de preuves et un bilan prêt à recopier dans le SIAM ;\n- le suivi de votre certification périodique (4 blocs, 2 actions par bloc) avec les données publiques de votre établissement.\n\nOuvrir CFAR Pass : {{lien}}\n\nVos données restent dans votre navigateur. Pensez à les exporter de temps en temps. Vous pourrez m'envoyer votre bilan depuis l'application (fichier chiffré, avec un code que vous me donnerez à part), et récupérer ici vos anciens bilans si je vous envoie le fichier correspondant.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
     vars: { lien:"lien vers CFAR Pass (avec le N° FINESS de l'engagé s'il est renseigné)", expert:"votre nom" },
     note: "Envoyé depuis la fiche de l'engagé (bouton « Inviter à CFAR Pass »). Le lien ne contient aucun nom."
   },
@@ -3634,10 +3634,10 @@ function renderBilan(){
     })()}
 
     <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px;">
-      <b>Parcours du bilan :</b> <b>1</b> faire remplir par l'engagé (espace engagé) → <b>2</b> votre appréciation → <b>3</b> enregistrer et échanger (brouillon, synthèse SIAM, Word, complément demandé) → <b>4</b> valider (puis envoyer le bilan validé) → <b>5</b> archiver.
+      <b>Parcours du bilan :</b> <b>1</b> récupérer ce que l'engagé a rempli (espace engagé ou CFAR Pass) → <b>2</b> vous décidez le statut de chaque activité, rédigez votre appréciation et générez la synthèse (avec ou sans IA), que vous pouvez retoucher → <b>3</b> enregistrer sans valider, demander un complément → <b>4</b> valider (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici) → <b>5</b> archiver (N° de bilan SIAM obligatoire) et envoyer à l'engagé.
     </div>
     <div class="card" style="background:#F2FBF9; border-color:#0E7C6E;">
-      <div class="section-label">1 · 📬 Faire remplir par l'engagé (optionnel)</div>
+      <div class="section-label">1 · 📬 Faire remplir par l'engagé / récupérer ses éléments</div>
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
@@ -3654,7 +3654,7 @@ function renderBilan(){
       </div>` : ""}
     </div>
 
-    <div class="section-label" style="margin-top:6px;">Les ${PILIERS.length} piliers</div>
+    <div class="section-label" style="margin-top:6px;">2 · Statut de chaque activité — ${PILIERS.length} piliers</div>
     ${pilierBlocks}
 
     <div class="grid2" style="margin-top:20px;">
@@ -3684,7 +3684,7 @@ function renderBilan(){
 
     ${themesEngageBlock(e)}
 
-    <div class="section-label" style="margin-top:16px;">2 · Appréciation libre de l'expert</div>
+    <div class="section-label" style="margin-top:16px;">2 · Appréciation libre de l'expert, puis synthèse</div>
     <textarea rows="3" id="bilanAppreciationInput" placeholder="Votre appréciation personnelle sur l'année écoulée, à intégrer dans une synthèse fluide et agréable à lire…">${escapeHtml(getBilanAppreciation(e, year))}</textarea>
     <div class="muted-small" style="margin:4px 0 0;">Deux cases distinctes sur chaque activité : « à améliorer » signale que ce qui a été déclaré cette année doit être repris — un champ apparaît alors pour préciser quoi ; « à travailler l'an prochain » propose plutôt une piste pour l'année suivante, avec les attendus/mots-clés/liens du didacticiel. Les deux sont reprises séparément dans le message et le retour envoyés à l'engagé.</div>
 
@@ -3711,7 +3711,7 @@ function renderBilan(){
       </div>` : ""}
     </div>
 
-    ${STATE.bilanSynthese ? renderBilanReport(e, year) : ""}
+    ${(STATE.bilanSynthese || STATE.bilanSyntheseEngage) ? renderBilanReport(e, year) : ""}
   </div>`;
 }
 
@@ -3794,7 +3794,7 @@ function renderBilanReport(e, year){
       ℹ️ Tout ce qui précède sur cette page (pré-requis, valence, EIAS de l'année, activités par pilier) n'est qu'un <b>aperçu à l'écran</b>, non modifiable ici : il est calculé automatiquement à partir des données saisies plus haut. Il sera reproduit fidèlement dans le document Word téléchargeable ci-dessous, complété par l'appréciation que vous rédigez ci-après. Ce n'est donc <b>pas</b> le document final, et ce n'est pas non plus lui qui est envoyé ou archivé — seul le fichier Word téléchargé (ou envoyé) fait foi.
     </div>
 
-    <div class="section-label" style="margin-top:18px;">Synthèse rédigée (texte libre, modifiable) — pour le collage dans le SIAM ; n'est plus dupliquée dans le document Word (qui reprend déjà pré-requis, EIAS et activités par pilier sous forme de tableaux plus lisibles)</div>
+    <div class="section-label" style="margin-top:18px;">Synthèse rédigée — TEXTE MODIFIABLE (généré avec ou sans IA, vous pouvez encore le retoucher avant validation) — pour le collage dans le SIAM ; n'est plus dupliquée dans le document Word (qui reprend déjà pré-requis, EIAS et activités par pilier sous forme de tableaux plus lisibles)</div>
     <textarea rows="9" id="syntheseText">${escapeHtml(STATE.bilanSynthese||"")}</textarea>
     <div class="muted-small" style="margin-top:4px;">Vos modifications sont prises en compte immédiatement dans le brouillon enregistré et l'archive — inutile de relancer l'IA après une correction manuelle. Le document Word ne reprend que l'aperçu structuré ci-dessus et votre appréciation ci-dessous.</div>
 
@@ -3804,14 +3804,7 @@ function renderBilanReport(e, year){
     <div style="margin-top:6px;"><a class="linklike" id="regenEngageMsgBtn" style="font-size:12.5px;">🔄 Régénérer ce message avec l'appréciation actuelle</a></div>
     ${isEngageMsgStale(e, year) ? `<div class="badge warn" style="margin-top:8px; display:block; padding:8px 10px;">⚠️ L'appréciation, les activités « à améliorer » (ou leurs précisions) ou « à travailler l'an prochain » ont changé depuis la génération de ce message — cliquez sur « Régénérer » ci-dessus avant de l'envoyer ou de télécharger le retour JSON, sans quoi l'engagé recevrait une version périmée.</div>` : ""}
 
-    <div style="margin-top:14px; background:#FFF8D6; border:2px solid #E8C74A; border-radius:8px; padding:10px 12px;">
-      <label style="font-weight:700; color:#8A6D00; font-size:12.8px;">⚠️ N° de bilan (SIAM) — indispensable pour la facturation</label>
-      <input type="text" id="f_numeroSiamBilan" placeholder="Numéro attribué par le SIAM au moment du collage…" value="${escapeHtml((getBilanDraft(e, year)||{}).numeroBilan||"")}" style="margin-top:6px;" />
-    </div>
-
     ${(()=>{ const draft = getBilanDraft(e, year); return draft ? `<div class="muted-small" style="margin-top:6px;">💾 Brouillon enregistré le ${fmtDate(new Date(draft.savedAt))} — ${isBilanValidated(e,year)?"validé, prêt à être archivé":"non validé"}, conservé pour y revenir sans rien perdre.</div>` : ""; })()}
-
-    ${isBilanValidated(e, year) ? `<div class="badge ok" style="margin-top:8px; display:block; padding:8px 10px;">✓ Bilan validé — vous pouvez encore le copier, le télécharger ou l'envoyer autant de fois que nécessaire avant de l'archiver.</div>` : ""}
 
     ${STATE.retourJsonRappel === e.id+"_"+year ? `
     <div style="margin-top:12px; background:#FFF8E8; border:1px solid #f0dca8; border-left:4px solid #9A6400; border-radius:8px; padding:12px 16px; font-size:13px; line-height:1.55;">
@@ -3828,31 +3821,48 @@ function renderBilanReport(e, year){
     </div>` : ""}
     <div class="section-label" style="margin-top:18px;">3 · Enregistrer et échanger</div>
     <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn secondary small" id="saveBilanDraftBtn">💾 Enregistrer le brouillon (sans valider)</button>
-      <button class="btn small" id="copyAppreciationBtn">📋 Copier la synthèse courte pour le SIAM</button>
-      <button class="btn secondary small" id="downloadBilanWordBtn">⬇️ Télécharger la synthèse complète (Word)</button>
+      ${isBilanValidated(e, year) ? `<span class="muted-small">Bilan validé : plus d'enregistrement ni d'échange possible. <a class="linklike" id="rouvrirBilanBtn">✎ Rouvrir le bilan pour le corriger</a></span>` : `<button class="btn secondary small" id="saveBilanDraftBtn">💾 Enregistrer le brouillon (sans valider)</button>`}
     </div>
     ${isBilanValidated(e, year) ? "" : `
     <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; border-left:4px solid #9A6400; padding-left:10px;">
       <button class="btn secondary small" id="complementDemandeBtn">✎ Complément demandé</button>
       <button class="btn secondary small" id="downloadRetourExpertBtn">🗂️ Télécharger le complément demandé (JSON)</button>
     </div>
-    <div class="muted-small" style="margin-top:6px;">« Complément demandé » met à jour le statut (frise et gestion des engagés) et ouvre un mail avec votre appréciation et les activités à revoir : joignez-y le fichier JSON (« Télécharger le complément demandé »), que l'engagé charge dans son espace engagé. Texte du mail modifiable dans Didacticiel → Modèles de courriers.</div>`}
+    <div class="muted-small" style="margin-top:6px;">« Complément demandé » met à jour le statut (frise et gestion des engagés) et ouvre un mail avec votre appréciation et les activités à revoir : joignez-y le fichier JSON, que l'engagé charge dans son espace engagé ou dans CFAR Pass. La réponse se récupère ensuite en 1 (« Importer sa réponse »).</div>`}
+
+    ${(()=>{ const draft = getBilanDraft(e, year); return draft ? `<div class="muted-small" style="margin-top:6px;">💾 Brouillon enregistré le ${fmtDate(new Date(draft.savedAt))} — ${isBilanValidated(e,year)?"validé":"non validé"}.</div>` : ""; })()}
+
+    ${STATE.retourJsonRappel === e.id+"_"+year ? `
+    <div style="margin-top:12px; background:#FFF8E8; border:1px solid #f0dca8; border-left:4px solid #9A6400; border-radius:8px; padding:12px 16px; font-size:13px; line-height:1.55;">
+      <b>📨 Le complément demandé (JSON) est téléchargé — il reste à le transmettre à ${escapeHtml(e.nom)}.</b>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button class="btn small" id="mailRetourJsonBtn">✉️ Ouvrir un mail pour lui envoyer le fichier</button>
+        <button class="btn secondary small" id="dismissRetourJsonBtn">J'ai transmis le fichier</button>
+      </div>
+    </div>` : ""}
 
     <div class="section-label" style="margin-top:18px;">4 · Valider</div>
     <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
       ${isBilanValidated(e, year)
-        ? `<button class="btn secondary small" id="sendBilanValideBtn">✉️ Envoyer le bilan validé à l'engagé</button>`
-        : `<button class="btn teal" id="validerBilanBtn">✓ Valider le bilan (bilan complet)</button>`}
+        ? `<span class="badge ok" style="padding:8px 10px;">✓ Bilan validé — non modifiable</span>
+           <button class="btn small" id="copyAppreciationBtn">📋 Copier la synthèse courte pour le SIAM</button>
+           <button class="btn secondary small" id="downloadBilanWordBtn">⬇️ Télécharger la synthèse complète (Word)</button>`
+        : `<button class="btn teal" id="validerBilanBtn">✓ Valider le bilan</button><span class="muted-small">La synthèse courte pour le SIAM et le Word complet apparaîtront après validation.</span>`}
     </div>
-    ${isBilanValidated(e, year) ? `<div class="muted-small" style="margin-top:6px;">Le mail reprend votre appréciation et les propositions de travail pour l'année suivante ; joignez-y la synthèse Word téléchargée.</div>` : ""}
 
-    <div class="section-label" style="margin-top:18px;">5 · Archiver</div>
-    <div style="margin-top:6px;">
-      ${isBilanValidated(e, year)
-        ? `<button class="btn teal" id="archiverBilanBtn">📦 Archiver le bilan</button>`
-        : `<span class="muted-small">Disponible une fois le bilan validé.</span>`}
+    <div class="section-label" style="margin-top:18px;">5 · Archiver et envoyer</div>
+    ${isBilanValidated(e, year) ? `
+        <div style="margin-top:14px; background:#FFF8D6; border:2px solid #E8C74A; border-radius:8px; padding:10px 12px;">
+      <label style="font-weight:700; color:#8A6D00; font-size:12.8px;">⚠️ N° de bilan (SIAM) — indispensable pour la facturation</label>
+      <input type="text" id="f_numeroSiamBilan" placeholder="Numéro attribué par le SIAM au moment du collage…" value="${escapeHtml((getBilanDraft(e, year)||{}).numeroBilan||"")}" style="margin-top:6px;" />
     </div>
+
+
+    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn teal" id="archiverBilanBtn">📦 Archiver le bilan</button>
+      <button class="btn secondary small" id="sendBilanValideBtn">✉️ Envoyer le bilan validé à l'engagé</button>
+    </div>
+    <div class="muted-small" style="margin-top:6px;">L'archivage exige le N° de bilan SIAM. Le mail reprend votre appréciation et les propositions de travail ; joignez-y le Word téléchargé.</div>` : `<span class="muted-small">Disponible une fois le bilan validé.</span>`}
   </div>`;
 }
 
@@ -4161,7 +4171,7 @@ ${facts.resumeEngage}` : ""}`;
     setBilanDraft(e, year, syntheseSiam, syntheseEngage);
     setEngageMsgSnapshot(e, year);
     setBilanDataSnapshot(e, year);
-    toast("Synthèse générée à partir des données saisies — modifiable ci-dessous.");
+    toast("Synthèse générée à partir des données saisies — modifiable ci-dessous."); setTimeout(()=>{ const t=document.getElementById("syntheseText"); if(t && t.scrollIntoView) t.scrollIntoView({behavior:"smooth",block:"center"}); },80);
   };
 
   const syntheseTextArea = document.getElementById("syntheseText");
@@ -4275,7 +4285,7 @@ ${facts.resumeEngage}` : ""}`;
     if (resumeEngageInput) setBilanResumeEngage(e, year, resumeEngageInput.value);
     const siam = document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || "");
     const engage = document.getElementById("syntheseEngageText").value;
-    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : "";
+    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : undefined;
     setBilanDraft(e, year, siam, engage, numeroBilan);
     setState({ bilanSynthese: siam, bilanSyntheseEngage: engage });
     toast("Brouillon enregistré — vous pourrez y revenir sans rien perdre, même sans valider.");
@@ -4412,7 +4422,7 @@ ${facts.resumeEngage}` : ""}`;
   function saveBilanDraftFromScreen(e, year){
     const siam = document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || "");
     const engage = document.getElementById("syntheseEngageText") ? document.getElementById("syntheseEngageText").value : (STATE.bilanSyntheseEngage || "");
-    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : "";
+    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : undefined;
     setBilanDraft(e, year, siam, engage, numeroBilan);
   }
 
@@ -4506,12 +4516,34 @@ ${facts.resumeEngage}` : ""}`;
     if (!ok) return;
     const siam = document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || "");
     const engage = document.getElementById("syntheseEngageText").value;
-    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : "";
+    const numeroBilan = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value : undefined;
     setBilanDraft(e, year, siam, engage, numeroBilan);
     setBilanValidated(e, year, true);
     render();
     toast("Bilan validé — vous pouvez maintenant le copier, le télécharger ou l'envoyer, puis l'archiver quand vous êtes prêt.");
   };
+
+  const rouvrirBilanBtn = document.getElementById("rouvrirBilanBtn");
+  if (rouvrirBilanBtn) rouvrirBilanBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+    const year = STATE.bilanYear || 0;
+    if (!window.confirm("Rouvrir ce bilan pour le corriger ? Il faudra le valider à nouveau.")) return;
+    setBilanValidated(e, year, false);
+    render();
+  };
+  // Bilan validé : verrouillage des champs de saisie et de génération (seul « Rouvrir » permet de corriger).
+  (function(){
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+    if (!e || !document.getElementById("syntheseText") || !isBilanValidated(e, STATE.bilanYear || 0)) return;
+    ["syntheseText","syntheseEngageText","bilanAppreciationInput","bilanResumeEngageInput","valencePluri","valenceProf"].forEach(id=>{
+      const el = document.getElementById(id); if (!el) return;
+      if (el.type==="checkbox") el.disabled = true; else el.readOnly = true;
+    });
+    ["genSyntheseBtn","copyBilanPromptBtn","toggleBilanPasteBtn","resetSyntheseBtn","regenEngageMsgBtn","genEspaceEngageBtn","exportPassBtn","toggleImportEngageBtn"].forEach(id=>{
+      const el = document.getElementById(id); if (!el) return;
+      el.disabled = true; el.style.opacity = ".5"; el.style.pointerEvents = "none";
+    });
+  })();
 
   const archiverBtn = document.getElementById("archiverBilanBtn");
   if (archiverBtn) archiverBtn.onclick = ()=>{
@@ -4520,8 +4552,9 @@ ${facts.resumeEngage}` : ""}`;
     const numeroChamp = document.getElementById("f_numeroSiamBilan") ? document.getElementById("f_numeroSiamBilan").value.trim() : "";
     const numeroBilan = numeroChamp || String((getBilanDraft(e, year)||{}).numeroBilan || "").trim();
     if (!numeroBilan){
-      const proceed = window.confirm("Aucun N° de bilan (SIAM) renseigné : ce bilan ne sera pas ajouté à la facturation tant que ce numéro ne sera pas complété.\n\nArchiver quand même sans facturer ?");
-      if (!proceed) return;
+      toast("N° de bilan (SIAM) obligatoire : renseignez-le avant d'archiver.");
+      const nb = document.getElementById("f_numeroSiamBilan"); if (nb) nb.focus();
+      return;
     }
     const ok = window.confirm("Confirmer l'archivage de ce bilan ?\n\nLe statut sera mis à jour (« Validé ») et la frise avancera d'une étape — cette action est définitive.");
     if (!ok) return;
@@ -6040,6 +6073,17 @@ function jsonFormatRulesBlock(){
 - Le résultat doit être un JSON strictement valide, immédiatement analysable par JSON.parse.`;
 }
 
+
+const BILAN_STRICT_RULES = `
+RÈGLES STRICTES DE RÉDACTION (prioritaires sur tout le reste) :
+1. Les données de chaque activité te sont livrées BRUTES (entrées de l'engagé, outils institutionnels, éléments issus de la certification HAS, justificatifs) : tu dois les TRIER, les SÉLECTIONNER et les RÉSUMER, jamais les recopier ni les énumérer. Une activité = quelques phrases au plus, pas une liste d'entrées.
+2. Hiérarchie des sources, à respecter dans chaque activité : (a) en premier, le travail PERSONNEL de l'engagé (ce qu'il a fait, décidé, animé, mesuré) ; (b) puis les outils et grilles institutionnels (ex. grille de maturité) ; (c) enfin les données collectives de l'établissement (HAS, rapport de certification), uniquement comme contexte ou comme preuve complémentaire — jamais comme réalisation personnelle de l'engagé si rien ne le montre.
+3. Rédige en phrases complètes, intelligibles, factuelles et concises, en style rigoureux d'expert (troisième personne, « l'engagé »). Une phrase tronquée, une redite, un doublon ou une formule creuse est une erreur. Regroupe les activités voisines ; classe chronologiquement sans redondance sur les mêmes dates.
+4. Justificatifs : pour chaque activité, indique SIMPLEMENT si des justificatifs ont été joints (ex. « justificatifs joints : grille de maturité, compte rendu de RMM ») en citant au plus les 2 ou 3 plus pertinents, sans les lister tous ; si aucun n'est signalé dans les données, n'écris rien à ce sujet.
+5. N'invente RIEN : aucune activité, date, chiffre, justificatif ni nom absent des données. Si une information manque, ne la comble pas. Reprends les chiffres exacts fournis. N'écris aucun nom de personne, de patient ni d'établissement (document anonymisé).
+6. Présentation de "syntheseSiam" pour un copier-coller direct dans le SIAM : TEXTE BRUT uniquement (aucun markdown, aucun gras, aucun tableau, aucune puce, aucun symbole spécial), un paragraphe par pilier précédé du nom du pilier seul sur sa ligne, paragraphes séparés par UNE ligne vide, pré-requis d'abord. Le document doit pouvoir être copié tel quel, bloc par bloc, par l'engagé.
+7. Si "resumeEngage" (résumé et activités à développer, rédigé par l'engagé) ou l'appréciation de l'expert sont fournis, intègre-les fidèlement sans les contredire ; le statut de chaque activité (réalisée, en cours, non retenue) a été décidé par l'expert : respecte-le.
+`;
 function buildBilanPrompt(facts, activitesEngage, isAccreditation){
   const concisionRules = isAccreditation ? `
 
@@ -6079,7 +6123,7 @@ ${jsonFormatRulesBlock()}`;
 
   const userContent = "Données du bilan :\n" + JSON.stringify(facts, null, 1) +
     (activitesEngage.length ? "\n\nActivités signalées par l'expert comme « à développer » pour cet engagé (à mentionner sans détailler) :\n- " + activitesEngage.join("\n- ") : "");
-  return { system, userContent };
+  return { system: system + "\n" + BILAN_STRICT_RULES, userContent };
 }
 
 // Prompt de nouvelle analyse après corrections de l'engagé : la DERNIÈRE version seule (pas
