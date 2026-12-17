@@ -1474,18 +1474,19 @@ function renderEngages(){
       <a class="linklike" id="toggleDoublonsBtn">${STATE.showDoublons?"Masquer":"🔎 Rechercher les doublons"}</a>
     </div>
     ${STATE.showDoublons ? (()=>{
-      const groups = {};
-      allSearchable.forEach(e=>{
-        const key = normalizeSearch(e.nom).replace(/^(dr|pr|docteur|professeur)\.?\s+/,"").trim();
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(e);
-      });
-      const dups = Object.values(groups).filter(g=>g.length>1);
-      return dups.length ? dups.map(g=>`
+      const dups = groupesDoublons(allSearchable);
+      const orphelins = ENGAGES.filter(e=>e.type==="membre_equipe" && !findEngage(e.equipeId));
+      const ligne = e=>{ const ouvrable = e.type!=="membre_equipe" || findEngage(e.equipeId); return `<div class="muted-small" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;">• <span>${escapeHtml(e.nom)} — ${searchLabel(e)}${e.cycleIndex!==undefined?" — "+escapeHtml(stagesFor(e)[e.cycleIndex]||""):""}</span>
+          ${ouvrable ? `<a class="linklike" data-search-result="${e.id}">Ouvrir</a>` : ""}</div>`; };
+      const blocDup = dups.map(g=>`
         <div class="activite-row" style="flex-direction:column; align-items:stretch;">
-          <div class="txt" style="color:var(--danger);">⚠️ ${dups.length>1?"":""}${g.length} entrées pour un nom proche :</div>
-          ${g.map(e=>`<div class="muted-small">• ${escapeHtml(e.nom)} — ${searchLabel(e)}</div>`).join("")}
-        </div>`).join("") : `<div class="muted-small">Aucun doublon détecté pour l'instant.</div>`;
+          <div class="txt" style="color:var(--danger);">⚠️ ${g.length} entrées pour un nom proche :</div>
+          ${g.map(e=>`<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">${ligne(e)}${g.length>=2?`<button class="btn secondary small" data-merge-keep="${e.id}" data-merge-group="${g.map(x=>x.id).join(",")}">Garder celui-ci et fusionner les autres dedans</button>`:""}</div>`).join("")}
+          <div class="muted-small" style="margin-top:6px;">La fusion complète l'engagé conservé avec tout ce que l'autre contient (bilans, brouillons, EIAS, historique, facturation) ; une sauvegarde JSON des deux fiches est téléchargée avant.</div>
+        </div>`).join("");
+      const blocOrph = orphelins.length ? `<div class="activite-row" style="flex-direction:column; align-items:stretch;"><div class="txt" style="color:var(--danger);">⚠️ ${orphelins.length} membre(s) dont l'équipe est introuvable (ils n'apparaissent donc pas dans « Engagés suivis ») :</div>
+        ${orphelins.map(e=>`<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">${ligne(e)}<button class="btn secondary small" data-orphan-individuel="${e.id}">Le convertir en engagé individuel (sans rien perdre)</button></div>`).join("")}</div>` : "";
+      return (blocDup + blocOrph) || `<div class="muted-small">Aucun doublon détecté pour l'instant.</div>`;
     })() : ""}
   </div>`;
 
@@ -2588,6 +2589,25 @@ function attachEngagesEvents(){
       scrollToEngageDetail();
     };
   });
+  document.querySelectorAll("[data-merge-keep]").forEach(btn=>{ btn.onclick = ()=>{
+    const keepId = btn.getAttribute("data-merge-keep"), ids = btn.getAttribute("data-merge-group").split(",").filter(x=>x!==keepId);
+    const keep = ENGAGES.find(x=>x.id===keepId); if (!keep) return;
+    const drops = ids.map(id=>ENGAGES.find(x=>x.id===id)).filter(Boolean);
+    if (drops.some(d=>d.type==="equipe") || keep.type==="equipe"){ toast("Une équipe ne peut pas être fusionnée ici : ouvrez-la pour gérer ses membres."); return; }
+    if (!window.confirm("Garder « "+keep.nom+" » et y fusionner : "+drops.map(d=>"« "+d.nom+" »").join(", ")+" ?\n\nLes données de l'autre fiche complètent celle-ci (rien n'est perdu ; en cas de contenu différent sur un même champ, celui de la fiche conservée prévaut). Une sauvegarde JSON des fiches est téléchargée d'abord.")) return;
+    const a = document.createElement("a");
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ conservee:keep, fusionnees:drops, le:new Date().toISOString() }, null, 1));
+    a.download = "Sauvegarde_avant_fusion.json"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    let n = 0; drops.forEach(d=>{ if (fusionnerEngages(keepId, d.id)) n++; });
+    toast(n+" fiche(s) fusionnée(s) dans « "+keep.nom+" ». Sauvegarde téléchargée.");
+    setState({ selectedEngageId:null });
+  }; });
+  document.querySelectorAll("[data-orphan-individuel]").forEach(btn=>{ btn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===btn.getAttribute("data-orphan-individuel")); if (!e) return;
+    if (!window.confirm("Convertir « "+e.nom+" » en engagé individuel ? Toutes ses données sont conservées ; il apparaîtra dans « Engagés suivis ».")) return;
+    e.type = "individuel"; delete e.equipeId; delete e.role; normalizeImportedEngage(e);
+    toast("« "+e.nom+" » est maintenant un engagé individuel."); setState({});
+  }; });
   const toggleDoublonsBtn = document.getElementById("toggleDoublonsBtn");
   if (toggleDoublonsBtn) toggleDoublonsBtn.onclick = ()=> setState({ showDoublons: !STATE.showDoublons });
 
@@ -6609,6 +6629,44 @@ function parseBilanResponse(textBlock){
 /* ============================ DIDACTICIEL (apercu) ============================ */
 function normalizeSearch(s){
   return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+// ---- Doublons : clé insensible à l'ordre prénom/nom, aux accents, aux titres ; tolère une faute de frappe ----
+function cleDoublon(nom){
+  return normalizeSearch(nom).replace(/\b(dr|pr|docteur|professeur)\b\.?/g," ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).sort().join(" ");
+}
+function distanceEdition(a, b){
+  if (a===b) return 0; if (Math.abs(a.length-b.length)>1) return 2;
+  const m=a.length, n=b.length; let prev=[]; for(let j=0;j<=n;j++) prev[j]=j;
+  for(let i=1;i<=m;i++){ const cur=[i]; for(let j=1;j<=n;j++){ cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1)); } prev=cur; }
+  return prev[n];
+}
+function groupesDoublons(list){
+  const items = list.map(e=>({e, k:cleDoublon(e.nom)})).filter(x=>x.k);
+  const parent = items.map((_,i)=>i); const find = i => parent[i]===i ? i : (parent[i]=find(parent[i]));
+  for (let i=0;i<items.length;i++) for (let j=i+1;j<items.length;j++){
+    if (items[i].k===items[j].k || (items[i].k.length>=8 && distanceEdition(items[i].k, items[j].k)<=1)) parent[find(j)] = find(i);
+  }
+  const g = {}; items.forEach((x,i)=>{ const r=find(i); (g[r]=g[r]||[]).push(x.e); });
+  return Object.values(g).filter(a=>a.length>1);
+}
+// Fusion : rien ne se perd — les champs vides de l'engagé conservé sont complétés, les listes sont réunies, les objets fusionnés.
+function fusionnerValeurs(a, b){
+  if (a===undefined || a===null || a==="" ) return b;
+  if (Array.isArray(a) && Array.isArray(b)){ const vus = new Set(a.map(x=>JSON.stringify(x))); b.forEach(x=>{ if(!vus.has(JSON.stringify(x))) a.push(x); }); return a; }
+  if (a && b && typeof a==="object" && typeof b==="object" && !Array.isArray(a) && !Array.isArray(b)){ Object.keys(b).forEach(k=>{ a[k] = fusionnerValeurs(a[k], b[k]); }); return a; }
+  return a;
+}
+function fusionnerEngages(keepId, dropId){
+  const keep = ENGAGES.find(x=>x.id===keepId), drop = ENGAGES.find(x=>x.id===dropId);
+  if (!keep || !drop || keep===drop) return false;
+  ["id","type","equipeId","role","membres"].forEach(()=>{});
+  const copie = JSON.parse(JSON.stringify(drop)); ["id","type","equipeId","role","membres"].forEach(k=>delete copie[k]);
+  if (keep.type==="equipe"||drop.type==="equipe") return false;
+  Object.keys(copie).forEach(k=>{ keep[k] = fusionnerValeurs(keep[k], copie[k]); });
+  ENGAGES.forEach(q=>{ if (q.type==="equipe" && Array.isArray(q.membres) && q.membres.includes(dropId)){ q.membres = q.membres.filter(id=>id!==dropId); if (keep.type==="membre_equipe" && !q.membres.includes(keepId) && keep.equipeId===q.id) q.membres.push(keepId); } });
+  FACTURATION.forEach(l=>{ if (l.engageId===dropId){ l.engageId = keepId; l.engageNom = keep.nom; } });
+  const i = ENGAGES.findIndex(x=>x.id===dropId); if (i>=0) ENGAGES.splice(i,1);
+  return true;
 }
 function stripNumbering(s){ return (s||"").replace(/^\d+\)\s*/, "").trim(); }
 // Insère un nouveau thème du répertoire à sa place alphabétique (et non en fin de liste),
