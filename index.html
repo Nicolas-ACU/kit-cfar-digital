@@ -3353,6 +3353,18 @@ function getBilanResumeEngage(e, year){
   if (e.bilanResumeEngage[key] === undefined) e.bilanResumeEngage[key] = "";
   return e.bilanResumeEngage[key];
 }
+function getMembresValid(e, year){
+  if (!e.equipe || !e.equipe.membres || !e.equipe.membres.length) return null;
+  e.equipeValid = e.equipeValid || {};
+  const cur = e.equipeValid["y"+year] = e.equipeValid["y"+year] || {};
+  e.equipe.membres.forEach(m => { if (!cur[m]) cur[m] = "valide"; });
+  return cur;
+}
+function buildEquipeExport(e, year){
+  const st = getBilanStatuts(e, year), mv = getMembresValid(e, year) || {};
+  const entrees = Object.values(e.equipeEntrees || {}).filter(en => st[en.item] !== "non_retenue");
+  return { v:1, type:"kit-vers-equipe", equipeId:e.equipe.id, equipe:e.equipe.nom, etape:"y"+year, etapeLib:stagesFor(e)[year], genereLe:TODAY.toISOString().slice(0,10), membres:mv, entrees:entrees };
+}
 function setBilanResumeEngage(e, year, val){
   if (!e.bilanResumeEngage) e.bilanResumeEngage = {};
   e.bilanResumeEngage["y"+year] = val;
@@ -3841,7 +3853,11 @@ function renderBilanReport(e, year){
       </div>
     </div>` : ""}
 
-    <div class="section-label" style="margin-top:18px;">4 · Valider</div>
+    ${(()=>{ const mv = getMembresValid(e, year); if (!mv) return ""; const val = isBilanValidated(e, year);
+      return `<div class="section-label" style="margin-top:18px;">4 · Valider — validation de chaque membre de l'équipe${e.equipe.nom ? " « " + escapeHtml(e.equipe.nom) + " »" : ""}</div>
+      <div class="muted-small" style="margin-top:4px;">Un seul bilan pour l'équipe ; comme dans l'onglet validation du SIAM, vous validez chaque médecin (ne pas valider un médecin qui n'a rien produit). Son CFAR Pass garde toutes ses entrées.</div>
+      <table style="margin-top:6px; border-collapse:collapse;">${Object.keys(mv).map(m => `<tr><td style="padding:3px 12px 3px 0;"><b>${escapeHtml(m)}</b></td><td><select class="membreValid" data-m="${escapeHtml(m)}" ${val ? "disabled" : ""}><option value="valide" ${mv[m]==="valide"?"selected":""}>Validé</option><option value="non_valide" ${mv[m]==="non_valide"?"selected":""}>Non validé</option></select></td></tr>`).join("")}</table>`; })()}
+    <div class="section-label" style="margin-top:18px;">${getMembresValid(e, year) ? "" : "4 · Valider"}</div>
     <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
       ${isBilanValidated(e, year)
         ? `<span class="badge ok" style="padding:8px 10px;">✓ Bilan validé — non modifiable</span>
@@ -3861,6 +3877,7 @@ function renderBilanReport(e, year){
     <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn teal" id="archiverBilanBtn">📦 Archiver le bilan</button>
       <button class="btn secondary small" id="sendBilanValideBtn">✉️ Envoyer le bilan validé à l'engagé</button>
+      ${e.equipe ? `<button class="btn secondary small" id="exportEquipeBtn" title="Un seul fichier pour toute l'équipe : chaque médecin l'importe dans son CFAR Pass">👥 Retour d'équipe (fichier pour les médecins)</button>` : ""}
     </div>
     <div class="muted-small" style="margin-top:6px;">L'archivage exige le N° de bilan SIAM. Le mail reprend votre appréciation et les propositions de travail ; joignez-y le Word téléchargé.</div>` : `<span class="muted-small">Disponible une fois le bilan validé.</span>`}
   </div>`;
@@ -4393,6 +4410,13 @@ ${facts.resumeEngage}` : ""}`;
         if (payload.resumeBilan && payload.resumeBilan.trim()){
           setBilanResumeEngage(e, STATE.bilanYear || 0, payload.resumeBilan.trim());
         }
+        if (payload.equipe && payload.equipe.id){
+          e.equipe = { nom:String(payload.equipe.nom||"").slice(0,80), id:String(payload.equipe.id).slice(0,60), moi:String(payload.equipe.moi||"").slice(0,8), membres:(payload.equipe.membres||[]).map(m=>String(m).slice(0,8)).slice(0,30) };
+        }
+        if (Array.isArray(payload.entrees) && payload.entrees.length){
+          e.equipeEntrees = e.equipeEntrees || {};
+          payload.entrees.forEach(en => { if (en && en.id && en.item) e.equipeEntrees[String(en.id).slice(0,40)] = { id:String(en.id).slice(0,40), item:String(en.item).slice(0,12), stage:en.stage|0, date:String(en.date||"").slice(0,10), membre:String(en.membre||"").slice(0,60), heures:String(en.heures||"").slice(0,8), texte:String(en.texte||"").slice(0,2000) }; });
+        }
         if (payload.themes && typeof payload.themes === "object"){
           e.themesEngage = e.themesEngage || {};
           Object.keys(payload.themes).forEach(id => { const t = payload.themes[id]; if (t && t.t) e.themesEngage[String(id).slice(0,60)] = { t:String(t.t).slice(0,120), etoiles:Math.min(3,Math.max(0,parseInt(t.etoiles)||0)), n1:t.n1||null, n2:t.n2||null, n3:t.n3||null }; });
@@ -4523,6 +4547,19 @@ ${facts.resumeEngage}` : ""}`;
     toast("Bilan validé — vous pouvez maintenant le copier, le télécharger ou l'envoyer, puis l'archiver quand vous êtes prêt.");
   };
 
+  document.querySelectorAll(".membreValid").forEach(sel => { sel.onchange = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); const mv = getMembresValid(e, STATE.bilanYear || 0); if (mv) mv[sel.getAttribute("data-m")] = sel.value;
+  }; });
+  const exportEquipeBtn = document.getElementById("exportEquipeBtn");
+  if (exportEquipeBtn) exportEquipeBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); const year = STATE.bilanYear || 0;
+    const data = buildEquipeExport(e, year);
+    const a = document.createElement("a");
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 1));
+    a.download = "Retour_equipe_pour_CFAR_Pass.json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("Retour d'équipe exporté (" + data.entrees.length + " entrée(s), " + Object.keys(data.membres).length + " médecin(s)). Envoyez-le à chaque membre : il l'importe dans son CFAR Pass (aucun nom n'y figure).");
+  };
   const rouvrirBilanBtn = document.getElementById("rouvrirBilanBtn");
   if (rouvrirBilanBtn) rouvrirBilanBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
@@ -4568,7 +4605,7 @@ ${facts.resumeEngage}` : ""}`;
       syntheseSiam: document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || ""),
       syntheseEngage: document.getElementById("syntheseEngageText").value,
       appreciation: getBilanAppreciation(e, year),
-      resumeEngage: getBilanResumeEngage(e, year),
+      resumeEngage: getBilanResumeEngage(e, year), membresValid: e.equipe ? Object.assign({}, getMembresValid(e, year)) : undefined,
       activitesEngage: Object.keys(annotations).filter(k=>annotations[k]),
       preReqSnapshot: computeBilanPreReq(e, year).map(r=>({ label:r.label, ok:r.ok })),
       // Archive complète, activité par activité (statuts, contenus, valence, "à améliorer") —
@@ -6082,6 +6119,7 @@ RÈGLES STRICTES DE RÉDACTION (prioritaires sur tout le reste) :
 4. Justificatifs : pour chaque activité, indique SIMPLEMENT si des justificatifs ont été joints (ex. « justificatifs joints : grille de maturité, compte rendu de RMM ») en citant au plus les 2 ou 3 plus pertinents, sans les lister tous ; si aucun n'est signalé dans les données, n'écris rien à ce sujet.
 5. N'invente RIEN : aucune activité, date, chiffre, justificatif ni nom absent des données. Si une information manque, ne la comble pas. Reprends les chiffres exacts fournis. N'écris aucun nom de personne, de patient ni d'établissement (document anonymisé).
 6. Présentation de "syntheseSiam" pour un copier-coller direct dans le SIAM : TEXTE BRUT uniquement (aucun markdown, aucun gras, aucun tableau, aucune puce, aucun symbole spécial), un paragraphe par pilier précédé du nom du pilier seul sur sa ligne, paragraphes séparés par UNE ligne vide, pré-requis d'abord. Le document doit pouvoir être copié tel quel, bloc par bloc, par l'engagé.
+7bis. QUI A FAIT QUOI : quand une entrée porte des initiales de médecin ou la mention « équipe entière », conserve cette attribution dans le texte (« PG a animé… », « l'équipe a mis en place… »). Ne généralise jamais à l'équipe ce qu'un seul médecin a fait, et n'attribue jamais à un médecin ce qui relève de l'équipe ou d'un collègue. Dans un bilan d'accréditation d'équipe, présente d'abord l'action collective, puis la contribution individuelle de chaque médecin cité ; un médecin sans aucune entrée n'est pas mentionné comme ayant produit quoi que ce soit.
 7. Si "resumeEngage" (résumé et activités à développer, rédigé par l'engagé) ou l'appréciation de l'expert sont fournis, intègre-les fidèlement sans les contredire ; le statut de chaque activité (réalisée, en cours, non retenue) a été décidé par l'expert : respecte-le.
 `;
 function buildBilanPrompt(facts, activitesEngage, isAccreditation){
