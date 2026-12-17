@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Version du 13/12/2026 (j) · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 17/12/2026 (k) · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3636,8 +3636,8 @@ function renderBilan(){
     <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px;">
       <b>Parcours du bilan :</b> <b>1</b> récupérer ce que l'engagé a rempli (espace engagé ou CFAR Pass) → <b>2</b> vous décidez le statut de chaque activité, rédigez votre appréciation et générez la synthèse (avec ou sans IA), que vous pouvez retoucher → <b>3</b> enregistrer sans valider, demander un complément → <b>4</b> valider (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici) → <b>5</b> archiver (N° de bilan SIAM obligatoire) et envoyer à l'engagé.
     </div>
-    <div class="card" style="background:#F2FBF9; border-color:#0E7C6E;">
-      <div class="section-label">1 · 📬 Faire remplir par l'engagé / récupérer ses éléments</div>
+    <details class="card" style="background:#F2FBF9; border-color:#0E7C6E;" ${(STATE.showImportEngage || (!getBilanResumeEngage(e, year) && !Object.keys(e.themesEngage||{}).length)) ? "open" : ""}>
+      <summary class="section-label" style="cursor:pointer;">1 · 📬 Faire remplir par l'engagé / récupérer ses éléments</summary>
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
@@ -3652,7 +3652,7 @@ function renderBilan(){
         <button class="btn small" id="loadEngageResponseBtn">Charger sa réponse</button>
         <div id="importEngageMsg" class="muted-small" style="margin-top:8px;"></div>
       </div>` : ""}
-    </div>
+    </details>
 
     <div class="section-label" style="margin-top:6px;">2 · Statut de chaque activité — ${PILIERS.length} piliers</div>
     ${pilierBlocks}
