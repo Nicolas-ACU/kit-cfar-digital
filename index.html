@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (q) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (t) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1336,6 +1336,94 @@ function guessNomPrenom(nom){
   if (parts.length <= 1) return { prenom:"", nomFamille: s };
   return { prenom: parts.slice(0,-1).join(" "), nomFamille: parts[parts.length-1] };
 }
+/* ===== Création d'une équipe à partir d'engagés individuels ; archive « Avant l'équipe » ===== */
+const CHAMPS_HISTORIQUE_INDIV = ["accreditationCount","dateDerniereAccreditation","cycleIndex","statutBilan","echeanceOverrides","eiasRealises","eiasRealisesParAnnee","dossiersEias","dossiersBilan","bilanStatuts","bilanContenus","bilanValence","bilanAnnotations","bilanAppreciations","lastRappelDate","dateEntree"];
+function archiverAvantEquipe(m, equipeNom){
+  const snap = {};
+  CHAMPS_HISTORIQUE_INDIV.forEach(function(k){ if (m[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(m[k])); });
+  const contenu = (snap.dossiersEias && snap.dossiersEias.length) || (snap.dossiersBilan && snap.dossiersBilan.length) || snap.eiasRealises || snap.accreditationCount
+    || Object.keys(snap.bilanStatuts || {}).length || Object.keys(snap.bilanContenus || {}).length;
+  if (!contenu) return false;
+  m.avantEquipe = m.avantEquipe || [];
+  m.avantEquipe.push({ le: TODAY.toISOString().slice(0,10), equipe: equipeNom || "", donnees: snap });
+  return true;
+}
+function surchargesBilan1(dateBilan){
+  const ov = {}; for (let i = 0; i < 5; i++) ov[i] = addYears(dateBilan, i).toISOString().slice(0,10);
+  return ov;   // bilan d'accréditation 1 à la date indiquée, puis un bilan par an
+}
+function creerEquipeDepuisEngages(nom, mode, lieu, finess, ids, referentId, dateCreation, dateBilan){
+  const equipeId = newEngageId("e");
+  const equipe = Object.assign({ id:equipeId, type:"equipe", nom:nom, modeExercice:mode || "Non précisé", lieuExercice:lieu || "", finess:finess || "",
+    dateEntree: dateCreation || TODAY.toISOString().slice(0,10), membres:[] }, blankIndividuelFields(), { accreditationCount:0, dateDerniereAccreditation:null, cycleIndex:0 });
+  // Le compteur démarre à la date de création officielle (SIAM) ; l'échéance du bilan d'accréditation 1 suit la date indiquée.
+  if (dateBilan && dateBilan !== equipe.dateEntree){
+    equipe.echeanceOverrides = surchargesBilan1(dateBilan);
+  }
+  ENGAGES.push(equipe);
+  ids.forEach(function(id){
+    const m = findEngage(id); if (!m || m.type !== "individuel") return;
+    const qualif = m.qualif || m.modeExercice || "Anesthésiste";
+    archiverAvantEquipe(m, nom);
+    Object.assign(m, blankIndividuelFields());
+    m.type = "membre_equipe"; m.equipeId = equipeId; m.role = (id === referentId) ? "referent" : "membre"; m.qualif = qualif;
+    equipe.membres.push(id);
+  });
+  return equipe;
+}
+function resumeArchiveEquipe(a){
+  const d = a.donnees || {}, eias = d.dossiersEias || [];
+  const nBil = (d.dossiersBilan || []).length;
+  return `<li style="margin:3px 0;"><b>${escapeHtml(a.le || "")}</b> — archivé à l'entrée dans « ${escapeHtml(a.equipe || "l'équipe")} » : ${d.accreditationCount || 0} accréditation(s), étape ${d.cycleIndex || 0}${d.dateDerniereAccreditation ? ", dernier bilan validé le " + escapeHtml(d.dateDerniereAccreditation) : ""} ; ${eias.length} EIAS${eias.length ? " (" + eias.map(function(x){ return escapeHtml((x.titre || "sans titre").slice(0,60)); }).join(" ; ") + ")" : ""}${nBil ? " ; " + nBil + " bilan(s) archivé(s)" : ""}.</li>`;
+}
+function avantEquipeHtml(m){
+  if (!m || !m.avantEquipe || !m.avantEquipe.length) return "";
+  return `<details style="margin:8px 0;"><summary style="cursor:pointer; font-weight:600; font-size:12.5px;">📦 Historique avant l'équipe (${m.avantEquipe.length} archive${m.avantEquipe.length>1?"s":""}, ne compte pas pour l'équipe)</summary>
+    <ul style="margin:6px 0 0 18px; font-size:12.5px;">${m.avantEquipe.map(resumeArchiveEquipe).join("")}</ul></details>`;
+}
+function teamWizardHtml(){
+  if (!STATE.showTeamWizard) return "";
+  const indiv = ENGAGES.filter(function(x){ return x.type === "individuel"; });
+  const sel = STATE.teamWizSel || [];
+  const ref = STATE.teamWizRef || (sel[0] || "");
+  return `<div class="card" style="border:2px solid #7A8BA6; background:#F6F8FB;" id="teamWizard">
+    <div class="card-head"><div class="card-title">👥 Créer une équipe à partir d'engagés individuels</div></div>
+    <div class="muted-small" style="margin-bottom:8px;">L'équipe démarre à zéro (bilan d'accréditation 1). Les engagés choisis deviennent membres ; leur historique individuel (accréditations, EIAS, bilans) est <b>archivé sur leur fiche</b> (« Avant l'équipe »), ne compte pas pour l'équipe et n'est jamais effacé. Une sauvegarde est téléchargée avant la création.</div>
+    <div class="grid2">
+      <div class="field"><label>Nom de l'équipe</label><input type="text" id="twNom" placeholder="Ex. CFAR-107 ou Équipe Anesthésie — Clinique…" value="${escapeHtml(STATE.teamWizNom || "")}"/></div>
+      <div class="field"><label>Mode d'exercice</label><input type="text" id="twMode" placeholder="Anesthésie, Réanimation…" value="${escapeHtml(STATE.teamWizMode || "")}"/></div>
+      <div class="field"><label>Lieu d'exercice (facultatif)</label><input type="text" id="twLieu" value="${escapeHtml(STATE.teamWizLieu || "")}"/></div>
+      <div class="field"><label>FINESS (facultatif)</label><input type="text" id="twFiness" value="${escapeHtml(STATE.teamWizFiness || "")}"/></div>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <div class="field"><label>Date de création officielle de l'équipe (SIAM) <span style="color:#C0392B;">*</span></label><input type="date" id="twDateCrea" value="${escapeHtml(STATE.teamWizDateCrea || "")}"/></div>
+      <div class="field"><label>Date du bilan d'accréditation 1 à valider</label><input type="date" id="twDateBilan" value="${escapeHtml(STATE.teamWizDateBilan || "")}"/><div class="muted-small">Laissez vide : création + 1 an. Le compteur et la frise des étapes suivantes partent de cette date.</div></div>
+    </div>
+    <div class="section-label" style="margin-top:8px;">Engagés à regrouper (${sel.length} sélectionné${sel.length>1?"s":""}) — cochez, puis désignez le référent</div>
+    <div style="max-height:260px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; background:#fff;">
+      ${indiv.length ? indiv.map(function(x){
+        const n = (x.dossiersEias||[]).length;
+        return `<div style="display:flex; gap:8px; align-items:center; padding:3px 0; font-size:13px;">
+          <input type="checkbox" data-tw-sel="${x.id}" ${sel.indexOf(x.id) >= 0 ? "checked" : ""}/> <span style="flex:1;">${escapeHtml(x.nom)}</span>
+          <span class="muted-small">${x.accreditationCount || 0} accréd. · ${n} EIAS</span>
+          <label style="font-size:12px;"><input type="radio" name="twRef" data-tw-ref="${x.id}" ${ref === x.id ? "checked" : ""} ${sel.indexOf(x.id) < 0 ? "disabled" : ""}/> référent</label></div>`; }).join("") : `<div class="muted-small">Aucun engagé individuel disponible.</div>`}
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="btn small" id="twCreateBtn">Créer l'équipe</button>
+      <button class="btn secondary small" id="twCancelBtn">Annuler</button>
+    </div>
+  </div>`;
+}
+function creerEquipeDepuisEngagesAvecSauvegarde(nom, mode, lieu, finess, ids, referentId, dateCreation, dateBilan){
+  const avant = ids.map(function(id){ return JSON.parse(JSON.stringify(findEngage(id))); });
+  try{
+    const a = document.createElement("a");
+    a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ avantCreationEquipe: nom, fiches: avant, le: new Date().toISOString() }, null, 1));
+    a.download = "Sauvegarde_avant_equipe.json"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }catch(_){}
+  return creerEquipeDepuisEngages(nom, mode, lieu, finess, ids, referentId, dateCreation, dateBilan);
+}
+
 function blankIndividuelFields(){
   return { accreditationCount:0, dateDerniereAccreditation:null, cycleIndex:0, statutBilan:"a_faire",
     echeanceOverrides:{}, eiasRealises:0, dossiersEias:[], dossiersBilan:[], lastRappelDate:null,
@@ -1496,12 +1584,14 @@ function renderEngages(){
   ${dashboard}
   ${searchCard}
   ${doublonsCard}
+  ${teamWizardHtml()}
   <div class="card">
     <div class="card-head">
       <div><div class="card-title">Engagés suivis (${trackedEngages.length})</div><div class="card-desc">Individuels et équipes gérés par ${STATE.currentExpert.name}</div></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="downloadEngagesTemplateBtn">⬇️ Modèle Excel</button>
         <button class="btn secondary small" id="toggleImportEngagesBtn">${STATE.showImportEngages?"Masquer":"📥 Importer depuis Excel"}</button>
+        <button class="btn secondary small" id="teamWizardBtn">👥 Créer une équipe à partir d'engagés</button>
         <button class="btn small" id="addEngageBtn">+ Ajouter un engagé</button>
       </div>
     </div>
@@ -1638,7 +1728,7 @@ function renderEngageDetail(){
     const compoOpen = !!(STATE.compositionOpen && STATE.compositionOpen[e.id]) || STATE.editMembreId && members.some(m=>m.id===STATE.editMembreId) || STATE.addMembreOpen === e.id;
     membresHtml = `
       <details id="compositionDetails" data-compo-id="${e.id}" ${compoOpen ? "open" : ""} style="margin-top:6px;">
-      <summary style="cursor:pointer; font-weight:700; padding:6px 0;"><span class="section-label" style="display:inline;">Composition de l'équipe</span> <span class="muted-small" style="font-weight:400;">— ${members.length} médecin${members.length>1?"s":""}${referentM ? " · référent : " + escapeHtml(referentM.nom) : ""} <span style="text-decoration:underline;">(cliquer pour afficher / masquer)</span></span></summary>
+      <summary style="cursor:pointer; font-weight:700; padding:6px 0;"><span class="section-label" style="display:inline; color:#fff; background:#2E75B6; padding:3px 10px; border-radius:6px; font-size:13px; letter-spacing:.3px;">👥 Composition de l'équipe</span> <span class="muted-small" style="font-weight:400;">— ${members.length} médecin${members.length>1?"s":""}${referentM ? " · référent : " + escapeHtml(referentM.nom) : ""} <span style="text-decoration:underline;">(cliquer pour afficher / masquer)</span></span></summary>
       <table>
         <thead><tr><th>Médecin</th><th>Qualification</th><th>Rôle</th><th></th></tr></thead>
         <tbody>${members.map(m=>{
@@ -1661,7 +1751,7 @@ function renderEngageDetail(){
             <a class="linklike" data-cancel-membre style="margin-left:10px;">Annuler</a>
           </td></tr>` : "";
           return `<tr>
-          <td>${escapeHtml(m.nom)}<div class="muted-small" style="font-size:11px;">📞 ${m.telephone ? escapeHtml(m.telephone) : "non renseigné"} · ✉️ ${m.email ? escapeHtml(m.email) : "non renseigné"}${m.rpps ? ` · RPPS ${escapeHtml(m.rpps)}` : ""}</div></td><td>${escapeHtml(m.qualif||"")}</td>
+          <td>${escapeHtml(m.nom)}<div class="muted-small" style="font-size:11px;">📞 ${m.telephone ? escapeHtml(m.telephone) : "non renseigné"} · ✉️ ${m.email ? escapeHtml(m.email) : "non renseigné"}${m.rpps ? ` · RPPS ${escapeHtml(m.rpps)}` : ""}</div>${avantEquipeHtml(m)}</td><td>${escapeHtml(m.qualif||"")}</td>
           <td>${m.role==="referent" ? `<span class="badge ok">⭐ Référent</span>` : `<span class="muted-small">Membre</span>`}</td>
           <td>
             <a class="linklike" data-edit-membre="${m.id}" style="font-size:11.5px;">✎ Modifier</a> ·
@@ -1814,6 +1904,7 @@ function renderEngageDetail(){
       </div>
     </div>
     ${membresHtml}
+    ${avantEquipeHtml(e)}
 
     ${(()=>{
       const tous = e.dossiersEias || [];
@@ -2018,6 +2109,10 @@ function renderAddEngageModal(){
       <div class="muted-small" style="margin-bottom:10px;">La frise chronologique se calera sur cette date pour calculer les échéances à venir (cf. spécification §5.2/§10).</div>
       ` : "";
 
+  const datesNouvelleEquipe = (type==="equipe" && statut==="nouveau") ? `
+      <div class="field"><label>Date de création officielle de l'équipe (SIAM) <span style="color:#C0392B;">*</span></label><input type="date" id="newDateCreationEquipe" value="${escapeHtml(draft.dateCreationEquipe||"")}" /></div>
+      <div class="field"><label>Date du bilan d'accréditation 1 à valider</label><input type="date" id="newDateBilanEquipe" value="${escapeHtml(draft.dateBilanEquipe||"")}" /><div class="muted-small">Laissez vide : création + 1 an. Le compteur et la frise partent de cette date.</div></div>` : "";
+
   const statutField = type==="individuel" ? `
       <div class="field"><label>Statut dans le parcours</label>
         <select id="newStatutParcours">
@@ -2034,7 +2129,7 @@ function renderAddEngageModal(){
           <option value="existant" ${statut==="existant"?"selected":""}>Équipe déjà engagée</option>
         </select>
       </div>
-      ${accreditationSubFields}
+      ${accreditationSubFields}${datesNouvelleEquipe}
   `;
 
   const nomPrenomFields = `
@@ -2291,6 +2386,34 @@ function fmtDate(iso){
 }
 
 function attachEngagesEvents(){
+  document.getElementById("teamWizardBtn").onclick = ()=> setState({ showTeamWizard:true, teamWizSel:[], teamWizRef:"", teamWizNom:"", teamWizMode:"", teamWizLieu:"", teamWizFiness:"", teamWizDateCrea:"", teamWizDateBilan:"" });
+  if (document.getElementById("teamWizard")){
+    const keep = ()=>{ STATE.teamWizNom = document.getElementById("twNom").value; STATE.teamWizMode = document.getElementById("twMode").value; STATE.teamWizLieu = document.getElementById("twLieu").value; STATE.teamWizFiness = document.getElementById("twFiness").value; STATE.teamWizDateCrea = document.getElementById("twDateCrea").value; STATE.teamWizDateBilan = document.getElementById("twDateBilan").value; };
+    document.querySelectorAll("[data-tw-sel]").forEach(cb=>{ cb.onchange = ()=>{
+      keep(); const id = cb.getAttribute("data-tw-sel"); let sel = (STATE.teamWizSel||[]).slice();
+      if (cb.checked){ if (sel.indexOf(id) < 0) sel.push(id); } else sel = sel.filter(x=>x!==id);
+      let ref = STATE.teamWizRef; if (sel.indexOf(ref) < 0) ref = sel[0] || "";
+      setState({ teamWizSel: sel, teamWizRef: ref });
+    }; });
+    document.querySelectorAll("[data-tw-ref]").forEach(r=>{ r.onchange = ()=>{ keep(); STATE.teamWizRef = r.getAttribute("data-tw-ref"); }; });
+    document.getElementById("twCancelBtn").onclick = ()=> setState({ showTeamWizard:false });
+    document.getElementById("twCreateBtn").onclick = ()=>{
+      keep(); const sel = STATE.teamWizSel || [], nom = (STATE.teamWizNom || "").trim();
+      if (!nom){ toast("Donnez un nom à l'équipe."); return; }
+      if (sel.length < 1){ toast("Cochez au moins un engagé."); return; }
+      const dCrea = STATE.teamWizDateCrea || "";
+      if (!dCrea){ toast("Indiquez la date de création officielle de l'équipe (SIAM) : le compteur part de cette date."); return; }
+      let dBilan = STATE.teamWizDateBilan || "";
+      if (!dBilan){ const t = new Date(dCrea); t.setFullYear(t.getFullYear() + 1); dBilan = t.toISOString().slice(0,10); }
+      if (dBilan < dCrea){ toast("La date du bilan ne peut pas précéder la date de création."); return; }
+      const ref = sel.indexOf(STATE.teamWizRef) >= 0 ? STATE.teamWizRef : sel[0];
+      const refNom = (findEngage(ref) || {}).nom || "";
+      if (!window.confirm("Créer l'équipe « " + nom + " » avec " + sel.length + " membre(s), référent : " + refNom + " ?\n\nCréation officielle : " + dCrea + " ; bilan d'accréditation 1 à valider le " + dBilan + ".\nL'équipe démarre à zéro. L'historique individuel de chaque membre est archivé (jamais effacé) et une sauvegarde est téléchargée.")) return;
+      const eq = creerEquipeDepuisEngagesAvecSauvegarde(nom, STATE.teamWizMode, STATE.teamWizLieu, STATE.teamWizFiness, sel, ref, dCrea, dBilan);
+      toast("Équipe « " + eq.nom + " » créée avec " + eq.membres.length + " membre(s). Sauvegarde téléchargée.");
+      setState({ showTeamWizard:false, selectedEngageId: eq.id });
+    };
+  }
   document.getElementById("addEngageBtn").onclick = ()=> setState({ showAddEngageModal:true, addEngageType:"individuel", addEngageStatut:"nouveau", addEngageDraft:{}, addEngageFormToken:null });
 
   const downloadTemplateBtn = document.getElementById("downloadEngagesTemplateBtn");
@@ -3040,6 +3163,7 @@ function attachEngagesEvents(){
       const dateDerniereAccreditation = equipe ? equipe.dateDerniereAccreditation : null;
       const cycleIndex = equipe ? equipe.cycleIndex : 0;
       const echeanceOverrides = equipe ? Object.assign({}, equipe.echeanceOverrides) : {};
+      archiverAvantEquipe(member, equipe ? equipe.nom : "");
       Object.assign(member, blankIndividuelFields());
       member.type = "individuel";
       member.modeExercice = member.qualif || "Non précisé";
@@ -3114,10 +3238,12 @@ function attachEngagesEvents(){
         const sel = document.getElementById("importMembreSelect");
         const target = findEngage(sel.value);
         if (!target){ toast("Aucun engagé individuel disponible à importer."); return; }
+        archiverAvantEquipe(target, equipe.nom);
+        target.qualif = target.qualif || target.modeExercice || "Anesthésiste";
+        Object.assign(target, blankIndividuelFields());
         target.type = "membre_equipe";
         target.equipeId = equipe.id;
         target.role = "membre";
-        target.qualif = target.modeExercice || "Anesthésiste";
         equipe.membres.push(target.id);
         toast(target.nom + " a rejoint l'équipe.");
       } else {
@@ -3153,6 +3279,8 @@ function attachEngagesEvents(){
         dateAccreditation: g("newDateAccreditation") !== undefined ? g("newDateAccreditation") : STATE.addEngageDraft.dateAccreditation,
         cycleIndex: g("newCycleIndex") !== undefined ? g("newCycleIndex") : STATE.addEngageDraft.cycleIndex,
         accreditationCount: g("newAccreditationCount") !== undefined ? g("newAccreditationCount") : STATE.addEngageDraft.accreditationCount,
+        dateCreationEquipe: g("newDateCreationEquipe") !== undefined ? g("newDateCreationEquipe") : STATE.addEngageDraft.dateCreationEquipe,
+        dateBilanEquipe: g("newDateBilanEquipe") !== undefined ? g("newDateBilanEquipe") : STATE.addEngageDraft.dateBilanEquipe,
       };
     }
     document.getElementById("cancelAddEngage").onclick = ()=> setState({ showAddEngageModal:false, addEngageType:"individuel", addEngageStatut:"nouveau", addEngageDraft:{}, addEngageFormToken:null });
@@ -3199,12 +3327,21 @@ function attachEngagesEvents(){
           accreditationCount = Math.max(1, parseInt(document.getElementById("newAccreditationCount").value) || 1);
           cycleIndex = parseInt(document.getElementById("newCycleIndex").value) || 0;
         }
+        let dateEntreeEq = TODAY.toISOString().slice(0,10), overridesEq = null;
+        if (statutParcours !== "existant"){
+          const dCrea = document.getElementById("newDateCreationEquipe") ? document.getElementById("newDateCreationEquipe").value : "";
+          if (!dCrea){ captureAddEngageDraft(); alert("Indiquez la date de création officielle de l'équipe (SIAM) : le compteur part de cette date."); render(); return; }
+          let dBilan = document.getElementById("newDateBilanEquipe") ? document.getElementById("newDateBilanEquipe").value : "";
+          if (!dBilan){ const t = new Date(dCrea); t.setFullYear(t.getFullYear() + 1); dBilan = t.toISOString().slice(0,10); }
+          if (dBilan < dCrea){ captureAddEngageDraft(); alert("La date du bilan ne peut pas précéder la date de création."); render(); return; }
+          dateEntreeEq = dCrea; if (dBilan !== dCrea) overridesEq = surchargesBilan1(dBilan);
+        }
         const equipeId = newEngageId("e");
         const referentId = newEngageId("e");
         ENGAGES.push(Object.assign({
           id:equipeId, type:"equipe", nom:equipeNom, modeExercice:mode, lieuExercice:lieuExerciceVal, finess:finessVal,
-          dateEntree: TODAY.toISOString().slice(0,10), membres:[referentId],
-        }, blankIndividuelFields(), { accreditationCount, dateDerniereAccreditation, cycleIndex }));
+          dateEntree: dateEntreeEq, membres:[referentId],
+        }, blankIndividuelFields(), { accreditationCount, dateDerniereAccreditation, cycleIndex }, overridesEq ? { echeanceOverrides: overridesEq } : {}));
         ENGAGES.push({ id:referentId, type:"membre_equipe", nom, prenom, nomFamille, qualif:"Anesthésiste", equipeId, role:"referent", email, telephone, rpps });
         toast("Équipe « " + equipeNom + " » créée avec " + nom + " comme référent.");
         setState({ showAddEngageModal:false, addEngageType:"individuel", addEngageStatut:"nouveau", addEngageDraft:{}, addEngageFormToken:null });
