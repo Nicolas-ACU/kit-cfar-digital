@@ -1091,7 +1091,7 @@ const NAV = [
   { id:"bilan", icon:"📋", label:"Bilan annuel", tag:null },
   { id:"eias", icon:"🩺", label:"Analyse EIAS", tag:null },
   { id:"facturation", icon:"💶", label:"Facturation", tag:null },
-  { id:"didacticiel", icon:"📚", label:"Didacticiel", tag:"V2" },
+  { id:"didacticiel", icon:"📚", label:"Didacticiel" },
   { id:"base", icon:"🗄️", label:"Base commune", tag:"V3" },
 ];
 
@@ -1117,7 +1117,7 @@ function renderApp(){
     bilan:["Bilan annuel","Suivi des 5 piliers et des pré-requis sur le cycle de 4 ans"],
     eias:["Analyse EIAS","Synthèse assistée par IA sur la trame officielle SIAM — l'expert garde toujours la main"],
     facturation:["Facturation","EIAS et bilans validés, en attente de facturation au CFAR"],
-    didacticiel:["Didacticiel","Aperçu — développement complet prévu en V2"],
+    didacticiel:["Didacticiel","Par pilier (Intitulé SIAM) et répertoire des mots-clés"],
     base:["Base commune","Réservé aux gestionnaires — développement prévu en V3"],
   };
   const [t, sub] = titles[STATE.activeTab];
@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (t) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (u) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3732,7 +3732,7 @@ function renderBilan(){
       const isOpen = STATE.openActiviteDetail === key;
       const detail = isOpen ? `
         <div class="activite-detail">
-          <div class="muted-small" style="margin-bottom:6px;">Coller ici le contenu renseigné dans le SIAM pour cette activité (capture d'écran + OCR prévus en V2).</div>
+          <div class="muted-small" style="margin-bottom:6px;">Coller ici le contenu renseigné dans le SIAM pour cette activité.</div>
           <textarea rows="3" data-contenu="${key}" placeholder="Contenu collé depuis le SIAM…">${escapeHtml(c.texte)}</textarea>
           ${c.simplifie ? `<div class="simplify-preview"><b>Résumé retenu pour la synthèse :</b> ${escapeHtml(c.simplifie)}</div>` : ""}
         </div>` : "";
@@ -4998,9 +4998,10 @@ function renderEias(){
   ${testBanner}
   <div class="card">
     <div class="card-head">
-      <div><div class="card-title">Part déclarative de l'engagé (à coller depuis le SIAM)</div><div class="card-desc">7 rubriques du modèle d'analyse + 8e « autres éléments recueillis » — capture d'écran + OCR prévus en V2</div></div>
+      <div><div class="card-title">Part déclarative de l'engagé (à coller depuis le SIAM)</div><div class="card-desc">7 rubriques du modèle d'analyse + 8e « autres éléments recueillis » — à coller, ou à remplir depuis des captures d'écran du SIAM (bloc ci-dessous)</div></div>
       <a class="linklike" id="exempleBtn">Charger un cas d'exemple</a>
     </div>
+    ${captureCardHtml()}
     <div class="section-label">1. Que s'est-il passé ? (titre — en pratique la conséquence)</div>
     <input type="text" id="casTitre" placeholder="Titre court de l'évènement…" value="${escapeHtml(STATE.eiasInputs.titre || "")}" />
 
@@ -5137,6 +5138,90 @@ function autresCardHtml(inp){
     </div>
     <div class="section-label" style="margin-top:8px;">Actions déjà mises en place (facultatif)</div>
     <textarea rows="2" id="casActionsMises" placeholder="Actions correctives déjà engagées par l'équipe (telles que déclarées dans le SIAM)…">${escapeHtml(inp.actionsMises||"")}</textarea>`;
+}
+
+
+/* ===== Remplissage depuis des captures d'écran du SIAM (sans appel API : consigne à coller dans l'IA de l'engagé/expert) ===== */
+function buildCapturePrompt(){
+  return `Tu es un assistant de retranscription. Je te joins des CAPTURES D'ÉCRAN d'une déclaration d'événement (EIAS) du SIAM (CFAR-HAS). Ta seule mission : retranscrire fidèlement ce qui est écrit, sans analyser, sans corriger, sans rien inventer.
+
+RÈGLES
+1. Anonymise pendant la retranscription : pas de nom ni prénom de patient ou de professionnel (écris « l'anesthésiste », « l'IDE de nuit », « le chirurgien »…), pas de numéro de déclaration ni de dossier, pas de nom d'établissement, pas de date de naissance. L'âge, le sexe et les éléments cliniques utiles à la compréhension sont conservés.
+2. Si une information n'est pas visible sur les captures, laisse la valeur vide (""). N'invente jamais.
+3. Garde le sens et le vocabulaire de l'auteur. Tu peux corriger l'orthographe évidente et mettre en forme (retours à la ligne), rien de plus.
+
+CORRESPONDANCE AVEC LES RUBRIQUES DU KIT
+- "titre" : titre court de l'événement (« Nom de l'événement » ou, à défaut, la conséquence en une phrase).
+- "recit" : le champ « Que s'est-il passé ? » (récit factuel, chronologique).
+- "comment" : les causes immédiates (cases cochées + « Autre(s) cause(s) immédiate(s) »).
+- "pourquoi" : les causes profondes (patient, tâches, individu, équipe, environnement, organisation, contexte institutionnel : cases cochées + textes « Autre(s) cause(s) » + « Expliquez vos choix de causes profondes »).
+- "barrieresEfficaces" : les barrières qui ont permis d'arrêter l'événement.
+- "barrieresInefficaces" : les barrières qui n'ont pas fonctionné.
+- "axes" : la recommandation ou solution de sécurité proposée par l'auteur.
+- "actionsMises" : les actions mises en place suite à l'événement.
+- "periode" : une seule valeur parmi "nuit", "weekend" (week-end ou jour férié), "changement_equipe", "autre", "aucune" (période vulnérable = non). Si plusieurs cases sont cochées, mets "autre" et liste-les dans "periodeAutre" (ex. « Nuit ; heure de changement d'équipe »). Vide si non visible.
+- "periodeAutre" : précision libre (voir ci-dessus), sinon "".
+- "hospit" : "hospitalisation" (hospitalisation complète), "ambulatoire", "raac", ou "" (non applicable / non visible).
+- "gravite" : le chiffre de 1 à 5 du « niveau de gravité des conséquences » (ex. « 2 - significatif » → "2"), ou "".
+- "evitabilite" : "inevitable", "probablement", "evitable" ou "nsp" (ne sait pas), ou "".
+- "infoPatient" : "oui" ou "non" (information donnée au patient et à son entourage), ou "".
+
+FORMAT DE SORTIE
+Réponds UNIQUEMENT par un bloc de code JSON, sans commentaire autour, exactement avec ces clés :
+{"titre":"","recit":"","comment":"","pourquoi":"","barrieresEfficaces":"","barrieresInefficaces":"","axes":"","actionsMises":"","periode":"","periodeAutre":"","hospit":"","gravite":"","evitabilite":"","infoPatient":"","non_visible":["rubriques que tu n'as pas pu lire"],"identifiants_rencontres":["types d'identifiants vus et supprimés, sans les recopier"]}`;
+}
+function capNorm(v){ return String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
+// Transforme la réponse JSON de l'IA en saisies du Kit (valeurs normalisées sur les listes du Kit).
+function parseCaptureResponse(raw){
+  let obj = null;
+  try{ obj = JSON.parse(sanitizeJsonText(raw)); }catch(_){ try{ obj = JSON.parse(repairTruncatedJson(sanitizeJsonText(raw, true))); }catch(__){ obj = null; } }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("réponse non reconnue : collez le bloc JSON renvoyé par l'IA");
+  const txt = k=> { const v = obj[k]; return Array.isArray(v) ? v.join("\n") : String(v==null?"":v).trim(); };
+  const out = {};
+  ["titre","recit","comment","pourquoi","barrieresEfficaces","barrieresInefficaces","axes","actionsMises","periodeAutre"].forEach(k=>{ const v = txt(k); if (v) out[k] = v; });
+  const per = capNorm(obj.periode);
+  if (per){
+    const nb = [/nuit/,/week|ferie/,/changement/].filter(r=>r.test(per)).length;
+    if (nb > 1){ out.periode = "autre"; if (!out.periodeAutre) out.periodeAutre = String(obj.periode).trim(); }
+    else if (/changement/.test(per)) out.periode = "changement_equipe";
+    else if (/week|ferie/.test(per)) out.periode = "weekend";
+    else if (/nuit/.test(per)) out.periode = "nuit";
+    else if (/aucun|^non$/.test(per)) out.periode = "aucune";
+    else if (/autre/.test(per)) out.periode = "autre";
+  }
+  if (out.periode === "autre" && !out.periodeAutre) out.periode = "";
+  const h = capNorm(obj.hospit);
+  if (/raac/.test(h)) out.hospit = "raac"; else if (/ambu/.test(h)) out.hospit = "ambulatoire"; else if (/hospit/.test(h)) out.hospit = "hospitalisation";
+  const g = String(obj.gravite==null?"":obj.gravite).match(/[1-5]/);
+  if (g) out.gravite = g[0];
+  const e = capNorm(obj.evitabilite);
+  if (e){
+    if (/^in/.test(e)) out.evitabilite = "inevitable"; else if (/probable/.test(e)) out.evitabilite = "probablement";
+    else if (/evitable/.test(e)) out.evitabilite = "evitable"; else if (/sai[st]|nsp/.test(e)) out.evitabilite = "nsp";
+  }
+  const ip = capNorm(obj.infoPatient);
+  if (ip === "oui" || ip === "non") out.infoPatient = ip;
+  if (!Object.keys(out).length) throw new Error("aucune rubrique exploitable dans la réponse");
+  const nv = Array.isArray(obj.non_visible) ? obj.non_visible.filter(Boolean).map(String) : [];
+  return { champs: out, nonVisible: nv };
+}
+const CAP_LIB = { titre:"Titre", recit:"Récit", comment:"Cause immédiate", pourquoi:"Causes profondes", barrieresEfficaces:"Barrières efficaces", barrieresInefficaces:"Barrières inefficaces", axes:"Axes d'amélioration", actionsMises:"Actions mises en place", periode:"Période vulnérable", periodeAutre:"Précision période", hospit:"Mode d'hospitalisation", gravite:"Gravité", evitabilite:"Évitabilité", infoPatient:"Information du patient" };
+function captureCardHtml(){
+  return `
+    <details class="capture-box" ${STATE.captureOuvert?"open":""} style="margin:4px 0 12px; border:1px dashed var(--border); border-radius:8px; padding:8px 12px; background:#F7FAFD;">
+      <summary style="cursor:pointer; font-weight:600; font-size:13.5px;">📷 Gagner du temps : remplir depuis des captures d'écran du SIAM</summary>
+      <ol class="muted-small" style="line-height:1.55; margin:8px 0 6px 18px; padding:0;">
+        <li>Faites des captures d'écran des pages de l'EIAS dans le SIAM (récit, causes, barrières, mesures de suivi, page « Information sur le patient » si vous voulez la période vulnérable et le mode d'hospitalisation). <b>Masquez ou recadrez</b> ce qui identifie (n° de déclaration, nom du patient ou de l'établissement).</li>
+        <li>Cliquez sur « Copier la consigne », collez-la dans votre IA (Claude.ai ou autre) <b>et joignez les captures</b>.</li>
+        <li>Collez ci-dessous le bloc JSON renvoyé, puis « Remplir les rubriques ». Vous relisez et corrigez ensuite chaque rubrique.</li>
+      </ol>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
+        <button class="btn secondary" id="copyCapturePromptBtn">Copier la consigne d'extraction</button>
+      </div>
+      <textarea rows="4" id="captureTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureTxt||"")}</textarea>
+      <div style="margin-top:6px;"><button class="btn" id="applyCaptureBtn">Remplir les rubriques</button></div>
+      ${STATE.captureMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureMsg)}</div>` : ""}
+    </details>`;
 }
 
 function defaultEiasInputs(){
@@ -5809,6 +5894,29 @@ function attachEiasEvents(){
     const el = document.getElementById(id);
     if (el) el.onblur = ()=>{ STATE.eiasInputs[fieldMap[id]] = el.value; };
   });
+  const copyCapBtn = document.getElementById("copyCapturePromptBtn");
+  if (copyCapBtn) copyCapBtn.onclick = ()=>{ STATE.captureOuvert = true; copyTextRobust(buildCapturePrompt()).then(ok=> toast(ok===false ? "Copie impossible : sélectionnez le texte manuellement." : "Consigne copiée : collez-la dans votre IA avec les captures jointes.", 3500)); };
+  const capTxt = document.getElementById("captureTxt");
+  if (capTxt) capTxt.onblur = ()=>{ STATE.captureTxt = capTxt.value; };
+  const applyCapBtn = document.getElementById("applyCaptureBtn");
+  if (applyCapBtn) applyCapBtn.onclick = ()=>{
+    const raw = capTxt ? capTxt.value : "";
+    let r;
+    try{ r = parseCaptureResponse(raw); }catch(err){ setState({ captureOuvert:true, captureTxt:raw, captureMsg:"⚠ Lecture impossible : " + err.message }); return; }
+    // reprend d'abord ce qui est déjà saisi à l'écran
+    Object.keys(fieldMap).forEach(id=>{ const el = document.getElementById(id); if (el) STATE.eiasInputs[fieldMap[id]] = el.value; });
+    const deja = Object.keys(r.champs).filter(k=> STATE.eiasInputs[k] && String(STATE.eiasInputs[k]).trim() && STATE.eiasInputs[k] !== r.champs[k]);
+    if (deja.length && !confirm("Remplacer le contenu déjà saisi dans : " + deja.map(k=>CAP_LIB[k]||k).join(", ") + " ?")) return;
+    Object.assign(STATE.eiasInputs, r.champs);
+    if (STATE.eiasDraft && STATE.eiasDraft.synthese) STATE.eiasDraft.synthese.autres = autresDepuisInputs(STATE.eiasInputs);
+    const hits = scanForIdentifiers(Object.keys(r.champs).map(k=>r.champs[k]).join("\n"));
+    const lignes = ["✔ Rubriques remplies : " + Object.keys(r.champs).map(k=>CAP_LIB[k]||k).join(", ") + "."];
+    if (r.nonVisible.length) lignes.push("Non visibles sur les captures : " + r.nonVisible.join(", ") + " (à compléter à la main).");
+    if (hits.length) lignes.push("⚠ Éléments pouvant identifier détectés : " + hits.join(", ") + " — à retirer avant de poursuivre.");
+    lignes.push("Relisez chaque rubrique : la retranscription par l'IA peut comporter des erreurs.");
+    setState({ eiasInputs: STATE.eiasInputs, captureOuvert:false, captureTxt:"", captureMsg: lignes.join("\n") });
+  };
+
   [["casPeriode","periode"],["casHospit","hospit"],["casGravite","gravite"],["casEvitabilite","evitabilite"],["casInfoPatient","infoPatient"]].forEach(p=>{
     const el = document.getElementById(p[0]);
     if (el) el.onchange = ()=>{
@@ -6050,7 +6158,7 @@ function attachEiasEvents(){
     if (idHits.length){
       const proceed = window.confirm(
         "Éléments potentiellement identifiants détectés :\n\n- " + idHits.join("\n- ") +
-        "\n\nCeci est un contrôle basique par mots-clés, pas une garantie d'anonymisation complète (une détection sémantique assistée par IA est prévue en V2). Valider quand même ?"
+        "\n\nCeci est un contrôle basique par mots-clés, pas une garantie d'anonymisation complète : relisez vous-même le texte avant de valider. Valider quand même ?"
       );
       if (!proceed) return;
     }
@@ -8125,7 +8233,7 @@ function attachDidacticielEvents(){
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    toast("Export généré — à déposer manuellement sur cfar.org (publication automatique = V2/V3).");
+    toast("Export généré — à déposer manuellement sur cfar.org.");
   };
 
   document.querySelectorAll("[data-select-activite]").forEach(el=>{
