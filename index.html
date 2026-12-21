@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (n) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (p) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -4770,7 +4770,9 @@ function renderEias(){
       return `<span class="kw-chip ${active?'':'off'}" data-kw="${escapeHtml(k)}">${escapeHtml(k)}</span>`;
     }).join("") + novelKeywords.map(k=>`<span class="kw-chip" data-kw="${escapeHtml(k)}" style="border-color:var(--teal); font-weight:700;">🆕 ${escapeHtml(k)}</span>`).join("");
 
-    const critiqueCard = evalCardHtml(STATE.eiasDraft) + `
+    const sansNote = (!STATE.eiasDraft.evaluation && promptVersion() !== "1" && (cr.pointsForts || cr.pointsAmeliorer))
+      ? `<div class="card" style="background:#FFF8E8; border-color:#f0dca8;"><div style="font-size:12.8px;"><b>Pas de note proposée.</b> La réponse collée ne contient pas le bloc « evaluation » : elle vient sans doute de l'ancien prompt (v1), ou elle a été coupée avant la fin. Recopiez le prompt v2.3 (sélecteur à côté de « Copier le prompt ») et demandez une réponse complète, au format JSON.</div></div>` : "";
+    const critiqueCard = sansNote + evalCardHtml(STATE.eiasDraft) + `
     <div class="card">
       ${errorBanner}
       <div class="card-head">
@@ -6430,6 +6432,21 @@ function appliquerCriteresKit(ev){
   if (kit){ ev.kitCrit = true; noteEIAS(ev); }
   return ev;
 }
+// Lecture de secours quand le JSON de l'IA n'est pas strictement valide : on retrouve les critères par leur nom.
+function extraireEvaluationTexte(raw){
+  raw = String(raw || "").replace(/[“”«»]/g, '"');
+  const crit = {}; let n = 0;
+  Object.keys(EIAS_CRIT_LIB).forEach(function(k){
+    const m = raw.match(new RegExp('"' + k + '"\\s*:\\s*\\{\\s*"points"\\s*:\\s*"?(\\d)"?\\s*,\\s*"motif"\\s*:\\s*"([\\s\\S]*?)"\\s*\\}'));
+    if (m){ crit[k] = { points: parseInt(m[1], 10), motif: m[2].replace(/\\n/g, " ") }; n++; }
+  });
+  if (n < 5) return null;
+  const str = function(key){ const m = raw.match(new RegExp('"' + key + '"\\s*:\\s*"([\\s\\S]*?)"\\s*[,}]')); return m ? m[1].replace(/\\n/g, " ") : ""; };
+  const mn = raw.match(/"note"\s*:\s*(\d+)/);
+  return { criteres: crit, note: mn ? parseInt(mn[1], 10) : 0, niveau: str("niveau"), pointsBloquants: str("pointsBloquants") || "aucun", vigilance: str("vigilance") || "aucune",
+           interetREX: { categorie: str("categorie"), motif: str("motif").slice(0,0) || (raw.match(/"interetREX"\s*:\s*\{[\s\S]*?"motif"\s*:\s*"([\s\S]*?)"/)||[,""])[1], piste: str("piste") },
+           orientation: str("orientation"), progression: str("progression"), lecteSecours: true };
+}
 function parseEvaluation(raw){
   let obj = null;
   try{ obj = JSON.parse(sanitizeJsonText(raw)); }catch(_){ try{ obj = JSON.parse(repairTruncatedJson(sanitizeJsonText(raw, true))); }catch(__){ obj = null; } }
@@ -6443,6 +6460,7 @@ function parseEvaluation(raw){
     Object.keys(v).forEach(function(k){ walk(v[k], dep + 1); });
   };
   walk(obj, 0);
+  if (!ev) ev = extraireEvaluationTexte(raw);
   if (!ev) return null;
   ev = JSON.parse(JSON.stringify(ev));
   const noteIA = parseInt(ev.note, 10), orientIA = ev.orientation;
