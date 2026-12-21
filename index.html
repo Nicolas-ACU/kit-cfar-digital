@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (p) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (q) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -5252,11 +5252,12 @@ function renderEiasReportCard(d, cr){
       <button class="btn secondary small" id="copyEiasFullBtn">📋 Copier le texte complet</button>
       <button class="btn secondary small" id="downloadWordBtn">⬇️ Word (.docx)</button>
       ${STATE.eiasDraft && STATE.eiasDraft.evaluation ? `<label class="muted-small" style="align-self:center;"><input type="checkbox" id="annexeExpertChk" ${STATE.annexeExpert?"checked":""}/> Fiche de l'expert en annexe (usage interne)</label>
-      <button class="btn secondary small" id="exportEiasJsonBtn">⬇️ Exporter l'analyse (JSON)</button>` : ""}
+      ` : ""}
       <button class="btn secondary small" id="sendEiasEngageBtn">✉️ Envoyer le compte-rendu à l'engagé (didactique)</button>
       <button class="btn secondary small" id="askEiasComplementBtn">✉️ Demander un complément à l'engagé</button>
       <a class="linklike" id="unlockEiasBtn" style="margin-left:auto; align-self:center;">✎ Modifier à nouveau</a>
     </div>
+    ${STATE.eiasDraft && STATE.eiasDraft.evaluation ? exportRexHtml(STATE.eiasDraft, true) : ""}
   </div>`;
 }
 
@@ -5707,7 +5708,9 @@ function attachEiasEvents(){
     if (cr.decisionExpert === "Analyse validée") cr.avisExpertValidation = avisTa.value; else if (cr.decisionExpert === "Analyse à compléter") cr.avisExpertComplement = avisTa.value;
   });
   const exportEiasJsonBtn = document.getElementById("exportEiasJsonBtn");
-  if (exportEiasJsonBtn) exportEiasJsonBtn.onclick = ()=>{ const ta=document.getElementById("f_avisExpert"); if (ta && STATE.eiasDraft && !STATE.eiasValidated) STATE.eiasDraft.critique.avisExpert = ta.value; exportEiasJson(STATE.eiasDraft); toast("JSON exporté — à coller dans l'onglet 0 de l'atelier « Boucle CFAR »."); };
+  if (exportEiasJsonBtn) exportEiasJsonBtn.onclick = ()=>{ const ta=document.getElementById("f_avisExpert"); if (ta && STATE.eiasDraft && !STATE.eiasValidated) STATE.eiasDraft.critique.avisExpert = ta.value; exportEiasJson(STATE.eiasDraft); toast("JSON exporté — à adresser aux Gestionnaires de l'OA (ou à coller dans l'onglet 0 de l'atelier « Boucle CFAR »)."); };
+  const showExportRexBtn = document.getElementById("showExportRexBtn");
+  if (showExportRexBtn) showExportRexBtn.onclick = ()=> setState({ exportRexOuvert:true });
   const annexeChk = document.getElementById("annexeExpertChk");
   if (annexeChk) annexeChk.onchange = ()=>{ STATE.annexeExpert = annexeChk.checked; };
 
@@ -6504,6 +6507,16 @@ function evalCardHtml(draft){
       <div style="font-weight:700;">${escapeHtml(ev.niveau||"")}</div>
       <div>Intérêt pour le REX : <b>${escapeHtml(rex.categorie||"—")}</b></div>
     </div>
+    <div class="muted-small" style="margin-bottom:6px;">Aide à la décision : cette note mesure la <b>qualité de la déclaration et de l'analyse</b> de l'engagé. Elle ne mesure ni la gravité de l'événement, ni la qualité des soins. C'est vous qui décidez.</div>
+    <details style="margin:4px 0 8px; font-size:12.5px;"><summary style="cursor:pointer; font-weight:600; color:#1F3864;">Comment lire cette fiche ?</summary>
+      <div style="line-height:1.5; margin-top:6px;">
+        <b>La note sur 20</b> additionne 10 critères notés 0, 1 ou 2 (titre, récit, cause immédiate, causes profondes, barrières, axes, patient, gravité et évitabilité, autres éléments, retour d'expérience). C9 et C10 sont calculés par le Kit à partir de ce que l'engagé a renseigné.<br/>
+        <b>Le niveau</b> : 18 à 20 « Exemplaire » ; 14 à 17 « Satisfaisante » ; 10 à 13 « À compléter » ; 0 à 9 « Insuffisante ».<br/>
+        <b>L'orientation</b> est un conseil, pas une décision : « Validation possible » (note d'au moins 14, ou événement courant) ; « Complément recommandé » (note inférieure à 14 et événement d'intérêt) ; « Complément nécessaire » (un critère bloquant ● est à 0). Le critère « Patient » (information du patient) n'est jamais bloquant : il sert à encourager.<br/>
+        <b>L'intérêt pour le REX</b> classe l'événement : « Courant », « Écart aux recommandations », « Risque émergent » ou « Remarquable » (cas rare ou riche d'enseignements, susceptible d'un Debriefing CFAR).<br/>
+        <b>Confidentialité</b> : cette fiche n'est jamais incluse dans le compte rendu de l'engagé, sauf si vous cochez l'annexe « usage interne » à l'export Word.<br/>
+        <b>Les deux avis</b> préparés par l'IA ne sont que des propositions : choisissez, puis modifiez le texte à votre guise.
+      </div></details>
     ${diff}${cite}
     <table style="font-size:12.5px; border-collapse:collapse; margin:8px 0;">${rows}</table>
     ${ev.pointsBloquants && !/^aucun/i.test(ev.pointsBloquants) ? `<div style="font-size:12.5px; color:#C0392B;"><b>Points bloquants :</b> ${escapeHtml(ev.pointsBloquants)}</div>` : `<div class="muted-small">Points bloquants : aucun. ● = bloquant si 0 ; C7 (patient) ne l'est jamais.</div>`}
@@ -6511,8 +6524,20 @@ function evalCardHtml(draft){
     ${rex.motif ? `<div style="font-size:12.5px; margin-top:4px;"><b>Intérêt REX :</b> ${escapeHtml(rex.motif)}${rex.piste ? " — <i>Piste : " + escapeHtml(rex.piste) + "</i>" : ""}</div>` : ""}
     ${ev.progression ? `<div style="font-size:12.5px; margin-top:4px;"><b>Progression :</b> ${escapeHtml(ev.progression)}</div>` : ""}
     ${hist}
-    <div style="margin-top:10px;"><button class="btn secondary small" id="exportEiasJsonBtn">⬇️ Exporter l'analyse (JSON, pour l'atelier « Boucle CFAR »)</button></div>
+    ${exportRexHtml(draft)}
   </div>`;
+}
+function exportRexHtml(draft, sobre){
+  const ev = draft && draft.evaluation; if (!ev) return "";
+  const cat = (ev.interetREX && ev.interetREX.categorie) || "";
+  const propose = (cat === "Remarquable" || cat === "Risque émergent");
+  const btn = `<button class="btn secondary small" id="exportEiasJsonBtn">⬇️ Exporter l'analyse (JSON) pour les Gestionnaires de l'OA</button>`;
+  if (propose || STATE.exportRexOuvert){
+    return `<div style="margin-top:10px; padding:8px 10px; background:#EAF4EC; border:1px solid #B7D8BF; border-radius:6px; font-size:12.5px;">
+      ${sobre ? "" : (propose ? `<b>L'IA propose de signaler cet EIAS</b> (« ${escapeHtml(cat)} ») pour le retour d'expérience.` : `<b>EIAS jugé remarquable par vous.</b>`)}
+      Si vous le jugez remarquable, ou s'il traite d'un thème justifiant un Debriefing, adressez ce fichier JSON aux Gestionnaires de l'OA.<br/><span style="display:inline-block; margin-top:6px;">${btn}</span></div>`;
+  }
+  return `<div class="muted-small" style="margin-top:10px;">Si vous jugez cet EIAS remarquable ou traitant d'un thème justifiant un Debriefing, un fichier JSON peut être adressé aux Gestionnaires de l'OA. <a class="linklike" id="showExportRexBtn">Je le juge remarquable : afficher l'export</a></div>`;
 }
 function evalAnnexeWord(ev){
   if (!ev) return "";
