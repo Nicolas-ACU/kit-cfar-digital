@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (w) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (x) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -6107,7 +6107,7 @@ function attachEiasEvents(){
     if (cr.decisionExpert === "Analyse validée") cr.avisExpertValidation = avisTa.value; else if (cr.decisionExpert === "Analyse à compléter") cr.avisExpertComplement = avisTa.value;
   });
   const exportEiasJsonBtn = document.getElementById("exportEiasJsonBtn");
-  if (exportEiasJsonBtn) exportEiasJsonBtn.onclick = ()=>{ const ta=document.getElementById("f_avisExpert"); if (ta && STATE.eiasDraft && !STATE.eiasValidated) STATE.eiasDraft.critique.avisExpert = ta.value; exportEiasJson(STATE.eiasDraft); toast("JSON exporté — à adresser aux Gestionnaires de l'OA (ou à coller dans l'onglet 0 de l'atelier « Boucle CFAR »)."); };
+  if (exportEiasJsonBtn) exportEiasJsonBtn.onclick = ()=>{ lireExportInfo(STATE.eiasDraft); const ta=document.getElementById("f_avisExpert"); if (ta && STATE.eiasDraft && !STATE.eiasValidated) STATE.eiasDraft.critique.avisExpert = ta.value; exportEiasJson(STATE.eiasDraft); toast("JSON exporté — à adresser aux Gestionnaires de l'OA (ou à coller dans l'onglet 0 de l'atelier « Boucle CFAR »)."); };
   const showExportRexBtn = document.getElementById("showExportRexBtn");
   if (showExportRexBtn) showExportRexBtn.onclick = ()=> setState({ exportRexOuvert:true });
   const annexeChk = document.getElementById("annexeExpertChk");
@@ -6926,6 +6926,27 @@ function evalCardHtml(draft){
     ${exportRexHtml(draft)}
   </div>`;
 }
+function exportInfoHtml(draft){
+  const x = (draft && draft.exportInfo) || {};
+  const opt = (v,l,cur)=>`<option value="${v}" ${cur===v?"selected":""}>${l}</option>`;
+  return `<details style="margin:8px 0;" ${(x.avisPublication||x.faitsAConfirmer||x.origine||x.accord)?"open":""}><summary style="cursor:pointer; font-weight:600;">Compléter l'export pour le Debriefing (facultatif)</summary>
+    <div class="muted-small" style="margin:6px 0;">Ces éléments aident les Gestionnaires à préparer un numéro. Rien ne doit permettre d'identifier un patient, un professionnel ou un établissement.</div>
+    <div class="grid2">
+      <div><div class="section-label">Origine de l'EIAS</div><select id="exOrigine">${opt("","— non précisée —",x.origine)}${opt("base_rex_has","Base REX de la HAS",x.origine)}${opt("base_commune_cfar","Base commune CFAR",x.origine)}${opt("autre","Autre",x.origine)}</select></div>
+      <div><div class="section-label">Accord de l'engagé pour une publication anonymisée</div><select id="exAccord">${opt("","— non précisé —",x.accord)}${opt("oui","Oui",x.accord)}${opt("non","Non",x.accord)}${opt("a_demander","À demander",x.accord)}</select></div>
+    </div>
+    <div class="section-label" style="margin-top:6px;">Avis de l'expert pour publication (2 à 4 phrases, écrites pour les pairs : mécanisme, leçon, priorité patient)</div>
+    <textarea rows="3" id="exAvisPub" placeholder="Facultatif. Sans avis, l'Atelier proposera un texte marqué « à valider par l'expert ».">${escapeHtml(x.avisPublication||"")}</textarea>
+    <div class="section-label" style="margin-top:6px;">Faits encore à confirmer (une ligne par fait, sans formulation adressée à l'engagé)</div>
+    <textarea rows="3" id="exFaits" placeholder="Ex. : durée de l'hypoxémie non quantifiée">${escapeHtml(x.faitsAConfirmer||"")}</textarea></details>`;
+}
+function lireExportInfo(draft){
+  if (!draft) return;
+  const g = id=>{ const el = document.getElementById(id); return el ? el.value : undefined; };
+  const x = draft.exportInfo = draft.exportInfo || {};
+  const o = g("exOrigine"), a = g("exAccord"), v = g("exAvisPub"), f = g("exFaits");
+  if (o !== undefined) x.origine = o; if (a !== undefined) x.accord = a; if (v !== undefined) x.avisPublication = v; if (f !== undefined) x.faitsAConfirmer = f;
+}
 function exportRexHtml(draft, sobre){
   const ev = draft && draft.evaluation; if (!ev) return "";
   const cat = (ev.interetREX && ev.interetREX.categorie) || "";
@@ -6934,7 +6955,9 @@ function exportRexHtml(draft, sobre){
   if (propose || STATE.exportRexOuvert){
     return `<div style="margin-top:10px; padding:8px 10px; background:#EAF4EC; border:1px solid #B7D8BF; border-radius:6px; font-size:12.5px;">
       ${sobre ? "" : (propose ? `<b>L'IA propose de signaler cet EIAS</b> (« ${escapeHtml(cat)} ») pour le retour d'expérience.` : `<b>EIAS jugé remarquable par vous.</b>`)}
-      Si vous le jugez remarquable, ou s'il traite d'un thème justifiant un Debriefing, adressez ce fichier JSON aux Gestionnaires de l'OA.<br/><span style="display:inline-block; margin-top:6px;">${btn}</span></div>`;
+      Si vous le jugez remarquable, ou s'il traite d'un thème justifiant un Debriefing, adressez ce fichier JSON aux Gestionnaires de l'OA.
+      ${exportInfoHtml(draft)}
+      <span style="display:inline-block; margin-top:6px;">${btn}</span></div>`;
   }
   return `<div class="muted-small" style="margin-top:10px;">Si vous jugez cet EIAS remarquable ou traitant d'un thème justifiant un Debriefing, un fichier JSON peut être adressé aux Gestionnaires de l'OA. <a class="linklike" id="showExportRexBtn">Je le juge remarquable : afficher l'export</a></div>`;
 }
@@ -6960,8 +6983,19 @@ function exportEiasJson(draft){
     synthese: JSON.parse(JSON.stringify(draft.synthese||{})),
     evaluation: draft.evaluation ? JSON.parse(JSON.stringify(draft.evaluation)) : null
   };
+  const aut = (draft.synthese && draft.synthese.autres) || {};
   delete out.synthese.autres; delete out.synthese.numeroSiam; delete out.synthese.analyseRmm;
-  if (out.evaluation){ delete out.evaluation.noteIA; delete out.evaluation.orientationIA; }
+  // Éléments complémentaires pour la préparation d'un Debriefing (aucune note, aucun critère)
+  const dec = cr.decisionExpert || "";
+  out.statutAnalyse = { statut: dec === "Analyse validée" ? "validee" : (dec === "Analyse à compléter" ? "complement_demande" : "non_precise"), dateDecision: TODAY.toISOString().slice(0,10) };
+  const al = {}; ["periode","periodeAutre","hospit","gravite","evitabilite","infoPatient","actionsMises"].forEach(k=>{ if (aut[k]) al[k] = aut[k]; });
+  out.autresElementsRecueillis = al;
+  const ei = draft.exportInfo || {};
+  out.avisPourPublication = (ei.avisPublication || "").trim();
+  out.faitsAConfirmer = String(ei.faitsAConfirmer || "").split(/\n+/).map(t=>t.trim()).filter(Boolean);
+  out.origine = { base: ei.origine || "", accordPublication: ei.accord || "" };
+  // Minimisation : seule la catégorie d'intérêt REX part vers les Gestionnaires ; note, niveau, critères et orientation restent dans le Kit.
+  if (out.evaluation) out.evaluation = { interetREX: out.evaluation.interetREX || null };
   const blob = new Blob([JSON.stringify(out, null, 1)], { type:"application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "analyse_EIAS_" + ((out.synthese.titre||"sans_titre").replace(/[^a-z0-9]+/gi,"_").slice(0,40)) + ".json";
