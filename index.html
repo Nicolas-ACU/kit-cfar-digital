@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (x) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (y) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -6978,8 +6978,6 @@ function versionEval(draft){
 function exportEiasJson(draft){
   const cr = draft.critique || {};
   const out = {
-    critique: { pointsForts: cr.pointsForts||"", pointsAmeliorer: cr.pointsAmeliorer||"", avisExpertValidation: cr.avisExpertValidation||"", avisExpertComplement: cr.avisExpertComplement||"",
-                avisExpert: cr.avisExpert||"", decisionExpert: cr.decisionExpert||"" },
     synthese: JSON.parse(JSON.stringify(draft.synthese||{})),
     evaluation: draft.evaluation ? JSON.parse(JSON.stringify(draft.evaluation)) : null
   };
