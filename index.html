@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 21/12/2026 (u) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (w) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3681,6 +3681,132 @@ function buildSiamAppreciationSummary(e, year){
   return "Conformité aux pré-requis :\n" + preReqTxt + "\n\nAppréciation de l'expert :\n" + appreciation + "\n\n(Synthèse complète jointe en pièce jointe Word)";
 }
 
+/* ===== Bilan : remplissage depuis des captures d'écran du SIAM (sans appel API) ===== */
+const CAP_PREFIX_PILIER = [[/^securite\b/,"p1"],[/^pratiques?\b/,"p2"],[/^equipe\b/,"p3"],[/^sante\b/,"p4"],[/^patients?\b/,"p5"]];
+function capNormIntitule(t){
+  return capNorm(t).replace(/œ/g,"oe").replace(/[’'`]/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
+}
+function capTokens(t){ return capNormIntitule(t).split(/[\s']+/).filter(w=>w.length>=3).map(w=> w.length>4 ? w.replace(/(s|x)$/,"") : w); }
+// Associe un intitulé lu sur le SIAM à une activité du Kit (clé "pX_i"). Renvoie {key, score} ou null.
+function capTrouverActivite(intitule){
+  let txt = capNormIntitule(intitule), piliers = null;
+  const m = txt.match(/^([a-z ]{3,20}?) (?:-|–|—) ?/) || null;
+  // l'intitulé SIAM est de la forme « Préfixe – Libellé » ; le tiret est normalisé en espace par capNormIntitule
+  const brut = String(intitule||"").replace(/\s+/g," ").trim();
+  const mp = brut.match(/^([^–—-]{3,30}?)\s*[–—-]\s*(.+)$/);
+  let corps = brut;
+  if (mp){
+    const pref = capNorm(mp[1]);
+    const hit = CAP_PREFIX_PILIER.find(r=> r[0].test(pref));
+    if (hit){ piliers = [hit[1]]; corps = mp[2]; }
+  }
+  const cT = capTokens(corps), cN = capNormIntitule(corps);
+  let best = null, second = 0;
+  PILIERS.forEach(pl=>{
+    if (piliers && piliers.indexOf(pl.id) < 0) return;
+    pl.activites.forEach((a,ai)=>{
+      const aN = capNormIntitule(a.nom);
+      let sc = 0;
+      if (aN === cN) sc = 1;
+      else if (cN.length >= 12 && (aN.indexOf(cN) >= 0 || cN.indexOf(aN) >= 0)) sc = 0.92;
+      else {
+        const aT = capTokens(a.nom); if (!aT.length || !cT.length) return;
+        const setA = new Set(aT), setC = new Set(cT); let inter = 0; setC.forEach(w=>{ if (setA.has(w)) inter++; });
+        sc = inter / (setA.size + setC.size - inter);
+      }
+      if (!best || sc > best.score){ second = best ? best.score : 0; best = { key: pl.id+"_"+ai, score: sc }; }
+      else if (sc > second) second = sc;
+    });
+  });
+  if (!best || best.score < 0.55) return null;
+  if (!piliers && second >= best.score - 0.02 && best.score < 1) return null; // ambigu entre piliers
+  return best;
+}
+function buildCaptureBilanPrompt(){
+  return `Tu es un assistant de retranscription. Je te joins des CAPTURES D'ÉCRAN du bilan d'un engagé dans le SIAM (CFAR-HAS) : les 5 onglets d'activités (Sécurité des patients, Pratiques professionnelles, Travail en équipe, Santé du professionnel, Relation patient) avec leurs colonnes « Intitulé », « Suivi du bilan actuel » (statut coloré + commentaire) et « État du bilan précédent », et éventuellement le champ « Bilan d'activité » (« Résumez le bilan de votre année »). Ta seule mission : retranscrire fidèlement, sans analyser ni inventer.
+
+RÈGLES
+1. Retranscris UNE LIGNE par activité visible, y compris celles « à réaliser » sans commentaire. Recopie l'intitulé EXACTEMENT comme affiché (avec son préfixe « Sécurité – », « Pratiques – », « Equipe – », « Santé – », « Patient – »). Les activités qui apparaissent sur plusieurs captures (chevauchement de défilement) ne sont listées qu'une fois.
+2. "statut" : une seule valeur parmi "evalue" (vert foncé « évalué »), "realise" (vert clair « réalisé »), "en_cours" (jaune « en-cours »), "a_realiser" (orange « à réaliser »).
+3. "contenu" : le commentaire de la colonne « Suivi du bilan actuel », recopié mot pour mot (corrige seulement l'orthographe évidente). Chaîne vide s'il n'y en a pas.
+4. "resume" : le texte du champ « Bilan d'activité » s'il est visible, sinon "".
+5. Anonymise : pas de nom ni prénom de professionnel ou de patient (utilise les initiales ou le rôle : « Dr A », « le cadre de bloc »), pas de nom d'établissement. N'invente rien : ce qui n'est pas lisible reste vide.
+6. Ignore la colonne « État du bilan précédent ».
+
+FORMAT DE SORTIE
+Réponds UNIQUEMENT par un bloc de code JSON, sans commentaire autour :
+{"activites":[{"intitule":"Sécurité – RMM, CREX, REMED réalisées en établissement…","statut":"evalue","contenu":"…"}],"resume":"","non_visible":["onglets ou pages que tu n'as pas pu lire"],"identifiants_rencontres":["types d'identifiants supprimés, sans les recopier"]}`;
+}
+const CAP_STATUT = { evalue:"realise", realise:"realise", en_cours:"en_cours", a_realiser:null };
+function parseCaptureBilan(raw){
+  let obj = null;
+  try{ obj = JSON.parse(sanitizeJsonText(raw)); }catch(_){ try{ obj = JSON.parse(repairTruncatedJson(sanitizeJsonText(raw, true))); }catch(__){ obj = null; } }
+  if (!obj || typeof obj !== "object") throw new Error("réponse non reconnue : collez le bloc JSON renvoyé par l'IA");
+  const liste = Array.isArray(obj) ? obj : (Array.isArray(obj.activites) ? obj.activites : []);
+  const trouvees = [], nonReconnues = [];
+  const vues = {};
+  liste.forEach(it=>{
+    if (!it || !it.intitule) return;
+    let st = capNorm(it.statut).replace(/[^a-z_ ]/g,"").replace(/ /g,"_").replace(/^en-cours$/,"en_cours");
+    if (/evalu/.test(st)) st = "evalue"; else if (/realise/.test(st) && !/a_realiser|a_realis/.test(st)) st = "realise"; else if (/cours/.test(st)) st = "en_cours"; else st = "a_realiser";
+    const contenu = String(it.contenu==null?"":it.contenu).trim();
+    const f = capTrouverActivite(it.intitule);
+    if (!f){ if (st !== "a_realiser" || contenu) nonReconnues.push(String(it.intitule).trim()); return; }
+    if (vues[f.key]){ return; }
+    vues[f.key] = true;
+    trouvees.push({ key:f.key, statut:st, contenu:contenu, score:f.score });
+  });
+  const resume = String(obj.resume==null?"":obj.resume).trim();
+  if (!trouvees.length && !resume) throw new Error("aucune activité ni résumé exploitable dans la réponse");
+  const nv = Array.isArray(obj.non_visible) ? obj.non_visible.filter(Boolean).map(String) : [];
+  return { trouvees, nonReconnues, resume, nonVisible:nv };
+}
+// Applique le résultat au bilan de l'année en cours ; renvoie un compte rendu.
+function capCumul(ancien, nouveau){
+  ancien = String(ancien||"").trim(); nouveau = String(nouveau||"").trim();
+  if (!ancien) return nouveau;
+  if (!nouveau) return ancien;
+  const norm = t=> capNormIntitule(t);
+  if (norm(ancien).indexOf(norm(nouveau)) >= 0) return ancien;      // déjà présent : pas de doublon
+  if (norm(nouveau).indexOf(norm(ancien)) >= 0) return nouveau;     // la capture contient déjà l'historique
+  return ancien + "\n\n" + nouveau;
+}
+function appliquerCaptureBilan(e, year, r, mode){
+  mode = mode === "remplacer" ? "remplacer" : "ajouter";
+  const statuts = getBilanStatuts(e, year), contenus = getBilanContenus(e, year);
+  let nbStat = 0, nbCont = 0;
+  r.trouvees.forEach(t=>{
+    const cible = CAP_STATUT[t.statut];
+    if (cible && statuts[t.key] !== cible){ statuts[t.key] = cible; nbStat++; }
+    if (t.contenu){
+      if (!contenus[t.key]) contenus[t.key] = { texte:"", simplifie:"" };
+      const nouveauTexte = mode === "ajouter" ? capCumul(contenus[t.key].texte, t.contenu) : t.contenu;
+      if (contenus[t.key].texte !== nouveauTexte){ contenus[t.key].texte = nouveauTexte; contenus[t.key].simplifie = ""; nbCont++; }
+      if (!cible && statuts[t.key] === "obligatoire") { /* activité obligatoire non déclarée : statut inchangé */ }
+    }
+  });
+  if (r.resume) setBilanResumeEngage(e, year, mode === "ajouter" ? capCumul(getBilanResumeEngage(e, year), r.resume) : r.resume);
+  return { nbStat, nbCont };
+}
+function captureBilanCardHtml(){
+  return `
+    <details class="card" ${STATE.captureBilanOuvert?"open":""} style="background:#F7FAFD; border-color:#2E75B6;">
+      <summary class="section-label" style="cursor:pointer;">1 bis · 📷 Remplir depuis des captures d'écran du SIAM</summary>
+      <ol class="muted-small" style="line-height:1.55; margin:6px 0 6px 18px; padding:0;">
+        <li>Dans le SIAM, faites une capture de chaque onglet du bilan (Sécurité des patients, Pratiques professionnelles, Travail en équipe, Santé du professionnel, Relation patient), <b>toutes les pages</b> s'il y en a plusieurs, et du champ « Bilan d'activité ». Masquez ce qui identifie.</li>
+        <li>Cliquez sur « Copier la consigne », collez-la dans votre IA <b>en joignant les captures</b>.</li>
+        <li>Collez ci-dessous le JSON renvoyé et cliquez sur « Remplir le bilan » : les statuts, les contenus SIAM et le résumé de l'année sont renseignés. Relisez, puis décidez vous-même (« à améliorer », appréciation).</li>
+      </ol>
+      <div><button class="btn secondary small" id="copyCapBilanPromptBtn">Copier la consigne d'extraction</button></div>
+      <div class="muted-small" style="margin-top:8px; line-height:1.5;"><b>Si des contenus sont déjà enregistrés pour ces activités :</b><br/>
+        <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="ajouter" ${STATE.captureBilanMode==="remplacer"?"":"checked"} /> <b>Ajouter à la suite</b> — conserve ce qui est déjà noté (années précédentes, 4 ans maximum au SIAM) et y rattache la nouvelle lecture ; un texte déjà présent n'est pas dupliqué.</label><br/>
+        <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="remplacer" ${STATE.captureBilanMode==="remplacer"?"checked":""} /> <b>Remplacer</b> — écrase le contenu existant (à choisir si la capture reprend déjà tout l'historique de l'activité, ou pour corriger).</label></div>
+      <textarea rows="4" id="captureBilanTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureBilanTxt||"")}</textarea>
+      <div style="margin-top:6px;"><button class="btn small" id="applyCapBilanBtn">Remplir le bilan</button></div>
+      ${STATE.captureBilanMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureBilanMsg)}</div>` : ""}
+    </details>`;
+}
+
 function renderBilan(){
   if (!STATE.selectedEngageId){
     // Même filtre que Gestion des engagés : les membres d'équipe ne sont pas suivis
@@ -3811,6 +3937,8 @@ function renderBilan(){
     <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px;">
       <b>Parcours du bilan :</b> <b>1</b> récupérer ce que l'engagé a rempli (espace engagé ou CFAR Pass) → <b>2</b> vous décidez le statut de chaque activité, rédigez votre appréciation et générez la synthèse (avec ou sans IA), que vous pouvez retoucher → <b>3</b> enregistrer sans valider, demander un complément → <b>4</b> valider (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici) → <b>5</b> archiver (N° de bilan SIAM obligatoire) et envoyer à l'engagé.
     </div>
+    <div class="muted-small" style="margin:0 0 8px; line-height:1.5;"><b>Trois façons de renseigner le bilan :</b> ① <b>coller à la main</b> le contenu SIAM activité par activité (cases ci-dessous) · ② <b>captures d'écran</b> du SIAM lues par votre IA (bloc « 1 bis ») · ③ <b>CFAR Pass</b> : importer la réponse de l'engagé (bloc « 1 »). Elles peuvent se combiner : vous relisez et décidez toujours.</div>
+    ${captureBilanCardHtml()}
     <details class="card" style="background:#F2FBF9; border-color:#0E7C6E;" ${(STATE.showImportEngage || (!getBilanResumeEngage(e, year) && !Object.keys(e.themesEngage||{}).length)) ? "open" : ""}>
       <summary class="section-label" style="cursor:pointer;">1 · 📬 Faire remplir par l'engagé / récupérer ses éléments</summary>
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
@@ -4248,6 +4376,32 @@ function attachBilanEvents(){
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     setBilanAppreciation(e, STATE.bilanYear || 0, appreciationInput.value);
   };
+  const copyCapBilanBtn = document.getElementById("copyCapBilanPromptBtn");
+  if (copyCapBilanBtn) copyCapBilanBtn.onclick = ()=>{ STATE.captureBilanOuvert = true; copyTextRobust(buildCaptureBilanPrompt()).then(ok=> toast(ok===false ? "Copie impossible : sélectionnez le texte manuellement." : "Consigne copiée : collez-la dans votre IA avec les captures jointes.", 3500)); };
+  const capBilanTxt = document.getElementById("captureBilanTxt");
+  if (capBilanTxt) capBilanTxt.onblur = ()=>{ STATE.captureBilanTxt = capBilanTxt.value; };
+  const applyCapBilanBtn = document.getElementById("applyCapBilanBtn");
+  if (applyCapBilanBtn) applyCapBilanBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); const year = STATE.bilanYear || 0;
+    const raw = capBilanTxt ? capBilanTxt.value : "";
+    let r;
+    try{ r = parseCaptureBilan(raw); }catch(err){ setState({ captureBilanOuvert:true, captureBilanTxt:raw, captureBilanMsg:"⚠ Lecture impossible : " + err.message }); return; }
+    const statuts = getBilanStatuts(e, year), contenus = getBilanContenus(e, year);
+    const modeEl = document.querySelector('input[name="capBilanMode"]:checked'); const mode = modeEl ? modeEl.value : "ajouter";
+    STATE.captureBilanMode = mode;
+    const ecrase = mode !== "remplacer" ? 0 : r.trouvees.filter(t=> (t.contenu && contenus[t.key] && contenus[t.key].texte && contenus[t.key].texte !== t.contenu)).length
+                 + ((r.resume && getBilanResumeEngage(e, year) && getBilanResumeEngage(e, year) !== r.resume) ? 1 : 0);
+    if (ecrase && !confirm(ecrase + " contenu(s) déjà saisi(s) vont être remplacés par la lecture des captures. Continuer ?")) return;
+    const res = appliquerCaptureBilan(e, year, r, mode);
+    const hits = scanForIdentifiers(r.trouvees.map(t=>t.contenu).concat([r.resume]).join("\n"));
+    const L = ["✔ " + r.trouvees.length + " activité(s) reconnue(s) : " + res.nbStat + " statut(s) mis à jour, " + res.nbCont + " contenu(s) SIAM " + (mode === "ajouter" ? "complété(s) (ajout à la suite de l'existant)" : "remplacé(s)/renseigné(s)") + (r.resume ? ", résumé de l'année " + (mode === "ajouter" ? "complété." : "remplacé.") : ".")];
+    if (r.nonReconnues.length) L.push("Non reconnues (à saisir à la main) : " + r.nonReconnues.join(" ; "));
+    if (r.nonVisible.length) L.push("Non visibles sur les captures : " + r.nonVisible.join(", "));
+    if (hits.length) L.push("⚠ Éléments pouvant identifier détectés : " + hits.join(", ") + " — à retirer.");
+    L.push("Relisez : la retranscription par l'IA peut comporter des erreurs, et les activités « à réaliser » du SIAM n'ont pas été modifiées.");
+    setState({ captureBilanOuvert:false, captureBilanTxt:"", captureBilanMsg:L.join("\n") });
+  };
+
   const resumeEngageInput = document.getElementById("bilanResumeEngageInput");
   if (resumeEngageInput) resumeEngageInput.onblur = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
@@ -4739,7 +4893,7 @@ ${facts.resumeEngage}` : ""}`;
       const el = document.getElementById(id); if (!el) return;
       if (el.type==="checkbox") el.disabled = true; else el.readOnly = true;
     });
-    ["genSyntheseBtn","copyBilanPromptBtn","toggleBilanPasteBtn","resetSyntheseBtn","regenEngageMsgBtn","genEspaceEngageBtn","exportPassBtn","toggleImportEngageBtn"].forEach(id=>{
+    ["genSyntheseBtn","copyBilanPromptBtn","toggleBilanPasteBtn","resetSyntheseBtn","regenEngageMsgBtn","genEspaceEngageBtn","exportPassBtn","toggleImportEngageBtn","copyCapBilanPromptBtn","applyCapBilanBtn"].forEach(id=>{
       const el = document.getElementById(id); if (!el) return;
       el.disabled = true; el.style.opacity = ".5"; el.style.pointerEvents = "none";
     });
