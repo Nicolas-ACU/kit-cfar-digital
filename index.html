@@ -507,7 +507,7 @@ const COURRIERS_DEFAUT = {
   invitation_pass: {
     label: "Invitation à CFAR Pass (à l'engagé)",
     subject: "CFAR Pass : votre carnet d'accréditation et de certification",
-    body: "Bonjour,\n\nLe CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation :\n- un « fil rouge » de questions de situations pour alimenter vos activités et préparer vos bilans tout au long de l'année, avec vos réponses classées dans le bon item ;\n- un carnet de preuves et un bilan prêt à recopier dans le SIAM ;\n- le suivi de votre certification périodique (4 blocs, 2 actions par bloc) avec les données publiques de votre établissement.\n\nOuvrir CFAR Pass : {{lien}}\n\nVos données restent dans votre navigateur. Pensez à les exporter de temps en temps. Vous pourrez m'envoyer votre bilan depuis l'application (fichier chiffré, avec un code que vous me donnerez à part), et récupérer ici vos anciens bilans si je vous envoie le fichier correspondant.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
+    body: "Bonjour,\n\nLe CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation. Il est encore en phase de test : vos retours sont les bienvenus. Il vous permet :\n- un « fil rouge » de questions de situations pour alimenter vos activités et préparer vos bilans tout au long de l'année, avec vos réponses classées dans le bon item ;\n- un carnet de preuves et un bilan prêt à recopier dans le SIAM ;\n- le suivi de votre certification périodique (4 blocs, 2 actions par bloc) avec les données publiques de votre établissement.\n\nOuvrir CFAR Pass : {{lien}}\n\nVos données restent dans votre navigateur. Pensez à les exporter de temps en temps. Vous pourrez m'envoyer votre bilan depuis l'application (fichier chiffré, avec un code que vous me donnerez à part), et récupérer ici vos anciens bilans si je vous envoie le fichier correspondant.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
     vars: { lien:"lien vers CFAR Pass (avec le N° FINESS de l'engagé s'il est renseigné)", expert:"votre nom" },
     note: "Envoyé depuis la fiche de l'engagé (bouton « Inviter à CFAR Pass »). Le lien ne contient aucun nom."
   },
@@ -740,6 +740,7 @@ let STATE = {
   referentielImportedPending:false,
   editingMotscles:null,
   showModeEmploi:false,
+  visiteEtape:0,
   anonymisationAccepted:false,
   currentExpert:null,
   loginError:"",
@@ -847,8 +848,49 @@ function attachAnonymisationGateEvents(){
   if (cb && btn) cb.onchange = ()=>{ btn.disabled = !cb.checked; };
   if (btn) btn.onclick = ()=>{
     if (btn.disabled) return;
-    setState({ anonymisationAccepted: true });
+    setState({ anonymisationAccepted: true, visiteEtape: visiteDejaVue() ? 0 : 1 });
   };
+}
+
+
+/* ---------- VISITE GUIDÉE (3 écrans, 2 minutes) ---------- */
+function visiteDejaVue(){ try{ return localStorage.getItem("cfar_visite_v1") === "1"; }catch(_){ return !!STATE.visiteVueSession; } }
+function visiteMarquerVue(){ STATE.visiteVueSession = true; try{ localStorage.setItem("cfar_visite_v1","1"); }catch(_){} }
+function renderVisiteModal(){
+  const n = STATE.visiteEtape || 1;
+  const pastille = (k, label)=>{ const P = PALETTE_ETAT[k]; return `<span style="display:inline-block; background:${P.bg}; color:${P.c}; border:1px solid ${P.c}; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; margin:2px 6px 2px 0;">${label}</span>`; };
+  const pages = [
+    { titre:"Le principe, en 30 secondes",
+      corps:`<p><b>Un engagé = un dossier.</b> Vous ouvrez sa fiche : le Kit vous dit quelle est la <b>prochaine action</b> (faire le bilan, analyser un EIAS, attendre l'engagé).</p>
+      <p><b>Aucune IA n'est appelée, rien n'est envoyé sur Internet.</b> Quand une IA est utile, le Kit <b>copie un texte</b> ; vous le collez dans l'IA de votre choix, puis vous <b>collez sa réponse</b> dans le Kit. Vous relisez toujours, vous décidez toujours.</p>
+      <p>Les couleurs sont les mêmes partout :</p>
+      <div>${pastille("todo","à faire")}${pastille("progress","en cours / brouillon")}${pastille("wait","en attente de l'engagé")}${pastille("done","validé")}${pastille("alert","alerte")}</div>` },
+    { titre:"Le parcours d'un dossier",
+      corps:`<p><b>Bilan annuel</b> en 5 étapes : <b>1</b> renseigner (CFAR Pass, captures d'écran du SIAM ou à la main) → <b>2</b> relire les activités (vert = déjà renseigné, orange = nouveau) → <b>3</b> enregistrer le brouillon, ou demander un complément → <b>4</b> valider → <b>5</b> archiver et envoyer.</p>
+      <p><b>Analyse d'un EIAS</b> : coller la part déclarative → copier le prompt → <b>coller dans votre IA</b> → coller sa réponse dans le Kit → relire → <b>valider</b>, ou <b>demander un complément</b> à l'engagé (mail) puis refaire une analyse avec ses précisions.</p>
+      <p>Un bandeau en haut de chaque écran indique <b>où vous en êtes</b> et la <b>prochaine action</b>.</p>` },
+    { titre:"Ne rien perdre",
+      corps:`<p>Le travail est <b>conservé tant que la fenêtre reste ouverte</b> : changer d'onglet est sans risque. Mais <b>rien n'est enregistré sur un serveur</b>.</p>
+      <p>Pour retrouver votre travail demain : <b>⬇️ Exporter</b> (menu de gauche) crée un fichier <code>.json</code> ; <b>📂 Importer</b> le recharge. La pastille au-dessus indique si vous avez des <b>modifications non sauvegardées</b>.</p>
+      <p>Pour vous entraîner sans risque : compte de démonstration (identifiant <code>exp2</code>, mot de passe <code>demo</code>), et le mode test de l'analyse EIAS. Cette visite se relance à tout moment depuis <b>🧭 Visite guidée</b>.</p>` }
+  ];
+  const pg = pages[n-1];
+  return `<div class="modal-bg" style="z-index:160;"><div class="modal" style="max-width:560px; width:92vw; text-align:left;">
+    <div style="font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--teal); font-weight:800;">Visite guidée · ${n} / ${pages.length}</div>
+    <h2 style="margin:4px 0 10px; color:var(--navy);">${pg.titre}</h2>
+    <div style="font-size:13.5px; line-height:1.65;">${pg.corps}</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+      <a class="linklike" id="visiteFermerBtn">Passer la visite</a>
+      <div style="display:flex; gap:8px;">${n>1 ? `<button class="btn secondary" id="visitePrecBtn">← Précédent</button>` : ""}<button class="btn" id="visiteSuivBtn">${n<pages.length ? "Suivant →" : "Commencer"}</button></div>
+    </div>
+  </div></div>`;
+}
+function attachVisiteEvents(){
+  const fin = ()=>{ visiteMarquerVue(); setState({ visiteEtape:0 }); };
+  const suiv = document.getElementById("visiteSuivBtn"); if (suiv) suiv.onclick = ()=>{ if ((STATE.visiteEtape||1) >= 3) fin(); else setState({ visiteEtape:(STATE.visiteEtape||1)+1 }); };
+  const prec = document.getElementById("visitePrecBtn"); if (prec) prec.onclick = ()=> setState({ visiteEtape:Math.max(1,(STATE.visiteEtape||1)-1) });
+  const ferm = document.getElementById("visiteFermerBtn"); if (ferm) ferm.onclick = fin;
+  const ouvrir = document.getElementById("openVisiteBtn"); if (ouvrir) ouvrir.onclick = ()=> setState({ visiteEtape:1 });
 }
 
 /* ---------- MODE D'EMPLOI ---------- */
@@ -879,6 +921,8 @@ function renderModeEmploiModal(){
           <b>Tant que la fenêtre reste ouverte, aucun souci</b> — mais dès que le navigateur est fermé, tout ce qui n'a pas été sauvegardé est perdu (rien n'est enregistré sur un serveur, par choix, pour la confidentialité des données). Il faut donc <b>impérativement faire une sauvegarde régulièrement</b> : tout en bas de la colonne de gauche, le bouton <i>« ⬇️ Exporter (.json) »</i> génère un fichier à conserver sur votre ordinateur ; utilisez <i>« 📂 Importer… »</i> à l'ouverture suivante pour retrouver vos engagés.
           <br/><br/>
           Fermer puis rouvrir le Kit (ou faire <b>⌘+Maj+R</b> pour simplement recharger la page) permet de récupérer les dernières mises à jour du référentiel et du didacticiel, dès que votre administrateur les a diffusées.
+          <br/><br/>
+          <b>Que suis-je en train de perdre ?</b> La pastille en haut du menu de gauche répond : « Aucune modification », « ● Modifications non sauvegardées » ou « ✓ Sauvegardé à 14h30 » (après <i>⬇️ Exporter</i>). Dans la fiche de chaque engagé, la carte <b>« PROCHAINE ACTION »</b> vous dit quoi faire ensuite, et les mêmes couleurs d'état valent partout : gris à faire, bleu en cours/brouillon, ambre en attente de l'engagé, vert validé, rouge alerte. La <b>🧭 Visite guidée</b> (menu de gauche) résume tout cela en 2 minutes.
           <br/><br/>
           Un compte de démonstration existe pour s'entraîner sans risque : identifiant <code>exp2</code>, mot de passe <code>demo</code>. Évitez d'y utiliser votre propre sauvegarde — ce compte est fait pour tester, pas pour votre suivi réel.
         `)}
@@ -913,7 +957,9 @@ function renderModeEmploiModal(){
         ${section("📋 Bilan annuel", `
           <b>Bilan d'accréditation (dernière étape) et antériorité.</b> Il reprend les activités des 3 bilans annuels précédents et celles de l'année en cours (c'est aussi un bilan annuel). Dans l'aperçu, chaque activité n'affiche qu'un extrait : cliquez sur <i>« ▸ lire l'intégralité »</i> pour déplier le texte complet, année par année. Le Word du bilan d'accréditation comporte une <i>« Annexe — antériorité détaillée »</i> avec ces textes intégraux. Le prompt de synthèse demande à l'IA un texte volontairement court et de longueur stable (environ 120-200 mots pour un bilan annuel, 200-320 pour l'accréditation) : pré-requis et faits marquants d'abord, détail omis.
           <br/><br/>
-          Deux façons de fonctionner, à votre convenance : coller vous-même le contenu depuis le SIAM pilier par pilier, ou <b>faire remplir l'engagé lui-même</b> via l'espace qui lui est dédié (voir plus bas) — les deux peuvent aussi se combiner.
+          <b>Parcours en 5 étapes.</b> <b>1 · Renseigner</b>, avec trois entrées combinables : <b>1a</b> CFAR Pass ou espace engagé (importer ce que l'engagé a rempli) ; <b>1b</b> captures d'écran du SIAM (« Copier la consigne », collez-la avec vos captures dans votre IA, puis collez sa réponse JSON et choisissez le mode : remplir ou compléter) ; <b>1c</b> à la main, en collant le texte du SIAM dans l'activité. <b>2</b> Relire et décider (2a statut de chaque activité, 2b appréciation). <b>3</b> Enregistrer le brouillon ou demander un complément. <b>4</b> Valider. <b>5</b> Archiver et envoyer.
+          <br/><br/>
+          <b>Codes couleur des activités</b> : <span style="color:#2F7D5A;font-weight:700;">vert « DÉJÀ RENSEIGNÉ »</span> (déjà présent), <span style="color:#C2610C;font-weight:700;">orange « NOUVEAU »</span> (qui vient d'arriver par import ou capture : ces cases s'ouvrent seules), <span style="color:#B33A3A;font-weight:700;">rouge</span> pour « à améliorer ». Les boutons « Tout refermer / Tout rouvrir / Rouvrir les nouveautés » et « ✓ Marquer comme relues » vous donnent la vue d'ensemble.
           <br/><br/>
           Pour chaque activité : cochez son statut, collez ou lisez le contenu, puis <i>« 📝 Générer la synthèse »</i> produit un texte structuré instantanément, sans appel à un service extérieur. Pour une synthèse rédigée par une IA, copiez le prompt fourni et soumettez-le à l'outil de votre choix, puis collez sa réponse — l'application ne transmet elle-même aucune donnée à un tiers. <b>Un contrôle basique des éléments identifiants est effectué au moment même où vous copiez le prompt</b> (pas seulement à la validation), pour éviter de transmettre un texte non anonymisé à une IA externe.
           <br/><br/>
@@ -941,13 +987,25 @@ function renderModeEmploiModal(){
         ${section("🩺 Analyse EIAS", `
           Un mode test existe pour travailler un EIAS sans l'attribuer à un engagé (préparation de RMM, cas personnel...) — rien n'y est conservé d'une session à l'autre.
           <br/><br/>
-          <b>Parcours d'une analyse, avec ou sans complément.</b> Un bandeau « Prochaine action » en haut de l'écran indique où vous en êtes. <b>① Part déclarative</b> collée (ou lue sur captures). <b>② « Copier le prompt »</b> : le Kit n'appelle aucune IA, il copie un texte que vous collez dans l'IA de votre choix ; vous copiez sa réponse et la collez dans la zone prévue, puis « Charger ». <b>③ Relecture</b> : vous corrigez les rubriques, les points forts / à compléter et l'avis. <b>④ Décision</b> : soit <i>« ✓ Valider l'analyse »</i> (verrouille, archive dans le dossier de l'engagé, l'EIAS est compté et facturé une seule fois) ; soit <i>« ✉️ Demander un complément à l'engagé »</i> (ouvre un mail modifiable : l'analyse reste en <b>brouillon enregistré automatiquement sur la fiche de l'engagé</b>, non validé, non facturé, avec la mention « En attente de l'engagé » dans la liste ; vous pouvez fermer et revenir). Les deux boutons « Avis : analyse à valider / à compléter » choisissent seulement le texte de l'avis, ils n'envoient ni ne valident rien. <b>⑤ Retour de l'engagé</b> : collez ses précisions dans <i>« Corrections / précisions apportées par l'engagé »</i>, cliquez <i>« ↻ Nouvelle analyse après corrections : copier le prompt »</i>, collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre sous le bouton et « Charger la réponse » : la synthèse est refaite avec les corrections (une seule cause immédiate, grille ALARM, exigences HAS), avec de nouveaux points forts / points à compléter et un avis proposé. Retour en ③ ; vous pouvez redemander un complément autant que nécessaire. Vous pouvez aussi simplement corriger les champs à la main. <b>⑥ Corriger un EIAS déjà validé</b> : juste après la validation, <i>« ✎ Modifier à nouveau »</i> ; plus tard, fiche de l'engagé → <i>« Dossiers EIAS archivés »</i> → <i>« ✎ Rouvrir pour modifier »</i> ; à la nouvelle validation, l'EIAS n'est ni recompté ni refacturé. Le « Complément de l'expert » (seule note de l'expert reprise) figure dans le compte-rendu Word, le résumé SIAM et les mails à l'engagé. Le texte des mails est modifiable dans Didacticiel → Modèles de courriers.
+          <b>Parcours d'une analyse, avec ou sans complément.</b> Un bandeau « Prochaine action » en haut de l'écran indique où vous en êtes. <b>① Part déclarative</b> collée (ou lue sur captures). <b>② « Copier le prompt »</b> : le Kit n'appelle aucune IA, il copie un texte que vous collez dans l'IA de votre choix ; vous copiez sa réponse et la collez dans la zone prévue, puis « Charger ». <b>③ Relecture</b> : vous corrigez les rubriques, les points forts / à compléter et l'avis. <b>④ Décision</b> : soit <i>« ✓ Valider l'analyse »</i> (verrouille, archive dans le dossier de l'engagé, l'EIAS est compté et facturé une seule fois) ; soit <i>« ✉️ Demander un complément à l'engagé »</i> (ouvre un mail modifiable : l'analyse reste en <b>brouillon conservé sur la fiche de l'engagé</b> pendant la session (à inclure dans votre sauvegarde .json pour le retrouver après fermeture du navigateur), non validé, non facturé, avec la mention « En attente de l'engagé » dans la liste ; vous pouvez fermer et revenir). Les deux boutons « Avis : analyse à valider / à compléter » choisissent seulement le texte de l'avis, ils n'envoient ni ne valident rien. <b>⑤ Retour de l'engagé</b> : collez ses précisions dans <i>« Corrections / précisions apportées par l'engagé »</i>, cliquez <i>« ↻ Nouvelle analyse après corrections : copier le prompt »</i>, collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre sous le bouton et « Charger la réponse » : la synthèse est refaite avec les corrections (une seule cause immédiate, grille ALARM, exigences HAS), avec de nouveaux points forts / points à compléter et un avis proposé. Retour en ③ ; vous pouvez redemander un complément autant que nécessaire. Vous pouvez aussi simplement corriger les champs à la main. <b>⑥ Corriger un EIAS déjà validé</b> : juste après la validation, <i>« ✎ Modifier à nouveau »</i> ; plus tard, fiche de l'engagé → <i>« Dossiers EIAS archivés »</i> → <i>« ✎ Rouvrir pour modifier »</i> ; à la nouvelle validation, l'EIAS n'est ni recompté ni refacturé. Le « Complément de l'expert » (seule note de l'expert reprise) figure dans le compte-rendu Word, le résumé SIAM et les mails à l'engagé. Le texte des mails est modifiable dans Didacticiel → Modèles de courriers.
           <br/><br/>
           Renseignez les rubriques demandées (copier-coller aisé depuis le SIAM), cochez le cas échéant <i>« analysé en RMM/CREX/REMED »</i>, puis choisissez : rédiger vous-même l'<i>« Analyse de l'expert »</i>, ou copier le prompt fourni pour le soumettre à une IA de votre choix et coller sa réponse (format JSON) — la même IA peut aussi vous être utile pour reformuler une analyse reçue d'ailleurs. <b>Un contrôle basique des éléments identifiants est effectué dès la copie du prompt</b>, avant toute transmission à une IA externe — pas seulement à la validation finale.
           <br/><br/>
-          Pensez à renseigner le numéro SIAM avant de valider, pour l'import automatique en facturation. <b>Avant toute validation, vérifiez soigneusement l'anonymisation</b> — c'est un engagement personnel de l'expert, rappelé à chaque connexion. Une fois validé, un résumé du compte-rendu s'affiche dans une zone <b>modifiable</b> (coupé en fin de phrase, jamais en plein mot) : ajustez-le au besoin, puis <i>« 📋 Copier le résumé pour le SIAM »</i>. Pour tout copier sans coupure : <i>« 📋 Copier le texte complet »</i> ; le compte-rendu détaillé peut aussi être joint en Word.
+          Pensez à renseigner le numéro SIAM avant de valider, pour l'import automatique en facturation : une alerte vous le rappelle si le champ est vide (sauf en mode test). <b>Avant toute validation, vérifiez soigneusement l'anonymisation</b> — c'est un engagement personnel de l'expert, rappelé à chaque connexion. Une fois validé, un résumé du compte-rendu s'affiche dans une zone <b>modifiable</b> (coupé en fin de phrase, jamais en plein mot) : ajustez-le au besoin, puis <i>« 📋 Copier le résumé pour le SIAM »</i>. Pour tout copier sans coupure : <i>« 📋 Copier le texte complet »</i> ; le compte-rendu détaillé peut aussi être joint en Word.
           <br/><br/>
           <b>Réponse d'IA difficile à copier ou à charger (PC, Mac, Safari…).</b> Le prompt demande à l'IA de placer le JSON dans un bloc de code : utilisez le bouton « Copier » de ce bloc, puis collez dans la zone prévue. La lecture est tolérante (réponse coupée, guillemets courbes, retours à la ligne, mise en forme markdown) et signale « attention » si elle a dû deviner : relisez alors chaque rubrique. Si le collage échoue, <i>« ouvrir un fichier .json / .txt »</i> (sous la zone de collage) charge la réponse enregistrée dans un fichier. Si le navigateur bloque la copie automatique, une fenêtre présente le texte déjà sélectionné : Ctrl+C (PC) ou ⌘+C (Mac).
+        `)}
+
+        ${section("🎓 CFAR Pass — l'outil de l'engagé", `
+          <b>CFAR Pass</b> est l'outil gratuit de l'engagé (téléphone ou ordinateur, sans installation). <b>Il est actuellement en phase de test</b> : invitez-y d'abord des engagés volontaires et recueillez leurs remarques. Il l'aide à alimenter ses activités tout au long de l'année avec un « fil rouge » de questions de situations, tient un carnet de preuves, prépare un bilan prêt à recopier dans le SIAM et suit sa certification périodique. <b>Ses données restent dans son navigateur</b> : il les exporte de temps en temps.
+          <br/><br/>
+          <b>Inviter un engagé</b> : dans son bilan, étape 1a, <i>« 🎓 Inviter à CFAR Pass »</i> ouvre un mail d'invitation prérempli avec le lien (le N° FINESS de l'établissement y est ajouté s'il est renseigné ; aucun nom n'apparaît dans le lien). Pensez à renseigner l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.
+          <br/><br/>
+          <b>Lui faire retrouver ses anciens bilans</b> : <i>« 📦 Exporter pour CFAR Pass »</i> produit un fichier qu'il charge dans CFAR Pass.
+          <br/><br/>
+          <b>Récupérer son travail</b> : l'engagé envoie son bilan depuis CFAR Pass (fichier chiffré, code communiqué séparément). Dans l'étape 1a, <i>« 📥 Importer sa réponse (espace engagé ou CFAR Pass) »</i> charge le fichier avec le code : les activités reçues s'ouvrent en <b>orange « NOUVEAU »</b> pour que vous les voyiez d'un coup d'œil. Importer ne valide rien : vous relisez, puis décidez.
+          <br/><br/>
+          CFAR Pass, l'espace engagé et la saisie à la main depuis le SIAM sont trois entrées <b>combinables</b> : si l'engagé n'utilise aucun outil, rien ne change.
         `)}
 
         ${section("📬 Espace Engagé — faire remplir l'engagé lui-même", `
@@ -1077,6 +1135,7 @@ function attachLoginEvents(){
       FACTURATION = FACTURATION_STORE[exp.id];
       if (!FACTURATION_INFO_STORE[exp.id]) FACTURATION_INFO_STORE[exp.id] = blankFacturationInfo();
       FACTURATION_INFO = FACTURATION_INFO_STORE[exp.id];
+      STATE.sigSauvegarde = undefined; STATE.heureSauvegarde = "";
       setState({ screen:"app", currentExpert:exp, loginError:"", loginIdValue:"", anonymisationAccepted:false });
     } else {
       setState({ loginError:"Identifiants incorrects.", loginIdValue:id });
@@ -1142,18 +1201,21 @@ function renderApp(){
         </div>
         <div style="margin-bottom:8px;">
           <div style="font-size:10.5px; color:#9db3d1; text-transform:uppercase; letter-spacing:.06em; font-weight:700; margin-bottom:6px;">💾 Sauvegarde</div>
+          ${sauvegardeChipHtml()}
           <button class="btn secondary block small" id="exportBackupBtn" style="margin-bottom:6px;" title="Sauvegarde vos engagés et votre facturation — pas le référentiel partagé (piliers, mots-clés...)">⬇️ Exporter (.json)</button>
           <label class="btn secondary block small" style="cursor:pointer; text-align:center; margin:0;">
             📂 Importer…
             <input type="file" id="importBackupInput" accept="application/json,.json" style="display:none;" />
           </label>
         </div>
-        <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
+        <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
+        <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (z3) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (a6) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
+    ${STATE.visiteEtape ? renderVisiteModal() : ""}
     <div class="main">
       <div class="topbar">
         <div><div class="topbar-title">${t}</div><div class="topbar-sub">${sub}</div></div>
@@ -1167,6 +1229,7 @@ function renderApp(){
 
 function attachAppEvents(){
   attachModeEmploiEvents();
+  attachVisiteEvents();
   document.getElementById("logoutBtn").onclick = ()=> {
     persistEiasWork();
     if (STATE.currentExpert){
@@ -1215,6 +1278,7 @@ function attachAppEvents(){
     a.click();
     document.body.removeChild(a);
     const nbEiasEnCours = ENGAGES.filter(x=>x.eiasEnCours).length;
+    sauvegardeMarquer(); setTimeout(()=>setState({}), 50);
     toast("Sauvegarde téléchargée (" + ENGAGES.length + " engagé(s))." + (nbEiasEnCours ? " Attention : " + nbEiasEnCours + " analyse(s) EIAS non validée(s) incluse(s) comme brouillon — pensez à « ✓ Valider l'analyse » pour les comptabiliser." : ""));
   };
 
@@ -1252,6 +1316,8 @@ function attachAppEvents(){
           FACTURATION_INFO = data.facturationInfo;
           if (STATE.currentExpert) FACTURATION_INFO_STORE[STATE.currentExpert.id] = FACTURATION_INFO;
         }
+        STATE.eiasDraft = null; STATE.eiasInputs = defaultEiasInputs(); STATE.eiasValidated = false;
+        sauvegardeMarquer();
         setState({ selectedEngageId:null, bilanSynthese:null, bilanSyntheseEngage:null, eiasDraft:null, eiasInputs: defaultEiasInputs(), eiasValidated:false });
         toast("Sauvegarde chargée (" + ENGAGES.length + " engagé(s)) — le référentiel actuel (piliers, exemples, mots-clés...) a été conservé tel quel.");
       }catch(err){
@@ -1525,6 +1591,7 @@ function renderEngages(){
         <td>${stagesFor(e)[e.cycleIndex]}</td>
         <td>${eiasBadge}</td>
         <td>${delayBadge}</td>
+        <td>${(()=>{ const a = dossierProchaineAction(e); return `<span style="color:${a.c}; font-weight:700; font-size:12.5px;">${escapeHtml(a.titre.replace(/ \(brouillon conservé pendant la session\)/,""))}</span>`; })()}</td>
         <td><a class="linklike" data-open="${e.id}">Ouvrir →</a></td>
       </tr>`;
   }).join("");
@@ -1587,7 +1654,7 @@ function renderEngages(){
   ${teamWizardHtml()}
   <div class="card">
     <div class="card-head">
-      <div><div class="card-title">Engagés suivis (${trackedEngages.length})</div><div class="card-desc">Individuels et équipes gérés par ${STATE.currentExpert.name}</div></div>
+      <div><div class="card-title">Engagés suivis (${trackedEngages.length})</div><div class="card-desc">Individuels et équipes gérés par ${STATE.currentExpert.name}. Cliquez sur une ligne : la fiche s'ouvre en haut avec la prochaine action à faire.</div></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="downloadEngagesTemplateBtn">⬇️ Modèle Excel</button>
         <button class="btn secondary small" id="toggleImportEngagesBtn">${STATE.showImportEngages?"Masquer":"📥 Importer depuis Excel"}</button>
@@ -1607,7 +1674,7 @@ function renderEngages(){
       <a class="linklike" data-sort-engages="nom" style="font-weight:${sortBy==="nom"?"800":"400"};">Nom</a>
     </div>
     <table>
-      <thead><tr><th>Engagé</th><th>Type</th><th>Étape du cycle</th><th>EIAS de l'année</th><th>Délai bilan${sortBy==="echeance"?" ▾":""}</th><th></th></tr></thead>
+      <thead><tr><th>Engagé</th><th>Type</th><th>Étape du cycle</th><th>EIAS de l'année</th><th>Délai bilan${sortBy==="echeance"?" ▾":""}</th><th>Prochaine action</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>
@@ -1628,6 +1695,111 @@ function scrollToEl(id, offset){
   setTimeout(go, 350);   // second passage : filet si un nouveau rendu a décalé la page entre-temps
 }
 function scrollToEngageDetail(){ window.scrollTo({ top:0, behavior:"smooth" }); setTimeout(()=>window.scrollTo({ top:0, behavior:"smooth" }), 350); }
+
+
+/* ===== Dossier guidé : « Prochaine action » d'un engagé =====
+   Un seul message, une couleur, un bouton principal. Palette unique pour tout le Kit :
+   gris = à faire · bleu = en cours / brouillon · ambre = en attente de l'engagé · vert = validé · rouge = alerte. */
+
+/* ===== États visibles et sauvegarde =====
+   Deux niveaux à ne pas confondre : (1) « conservé » = présent dans la session en cours (changer d'onglet est sans risque) ;
+   (2) « sauvegardé » = écrit dans un fichier .json sur l'ordinateur (seul moyen de retrouver le travail après fermeture du navigateur). */
+const PALETTE_ETAT = {
+  todo:     { c:"#5B6472", bg:"#EEF0F2" },   // gris : à faire
+  progress: { c:"#2E5B8A", bg:"#EAF1FB" },   // bleu : en cours / brouillon
+  wait:     { c:"#9A6400", bg:"#FDF1DA" },   // ambre : en attente de l'engagé
+  done:     { c:"#2F7D5A", bg:"#E7F5EE" },   // vert : validé
+  alert:    { c:"#B33A3A", bg:"#FBEAEA" }    // rouge : alerte
+};
+function sauvegardeSig(){
+  let str = "";
+  try{ str = JSON.stringify([ENGAGES, FACTURATION, FACTURATION_INFO, STATE.eiasValidated ? null : STATE.eiasDraft, STATE.eiasValidated ? null : STATE.eiasInputs]); }catch(_){ return 0; }
+  let h = 5381; for (let i=0;i<str.length;i++){ h = ((h<<5) + h + str.charCodeAt(i)) | 0; }
+  return h;
+}
+function sauvegardeEtat(){
+  if (STATE.sigSauvegarde === undefined) STATE.sigSauvegarde = sauvegardeSig();
+  return { propre: sauvegardeSig() === STATE.sigSauvegarde, heure: STATE.heureSauvegarde || "" };
+}
+function sauvegardeMarquer(){
+  STATE.sigSauvegarde = sauvegardeSig();
+  const n = new Date(); STATE.heureSauvegarde = String(n.getHours()).padStart(2,"0") + "h" + String(n.getMinutes()).padStart(2,"0");
+}
+function sauvegardeChipHtml(){
+  const st = sauvegardeEtat();
+  const k = st.propre ? (st.heure ? PALETTE_ETAT.done : PALETTE_ETAT.todo) : PALETTE_ETAT.wait;
+  const txt = st.propre ? (st.heure ? "✓ Sauvegardé à " + st.heure : "Aucune modification") : "● Modifications non sauvegardées";
+  return `<div id="saveStateChip" style="background:${k.bg}; color:${k.c}; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; margin-bottom:6px;">${txt}</div>`;
+}
+function sauvegardeLigneHtml(){
+  const st = sauvegardeEtat();
+  return st.propre
+    ? (st.heure ? `💾 Fichier de sauvegarde à jour (${st.heure}).` : "")
+    : `💾 <b>Pas encore sauvegardé sur votre ordinateur</b> : pour retrouver ce travail après fermeture du navigateur, cliquez <b>⬇️ Exporter</b> (menu de gauche).`;
+}
+function etatBandeauHtml(kind, titre, detail){
+  const k = PALETTE_ETAT[kind] || PALETTE_ETAT.todo;
+  const lig = sauvegardeLigneHtml();
+  return `<div style="border-left:6px solid ${k.c}; background:${k.bg}; border-radius:8px; padding:8px 12px; margin-bottom:10px;">
+    <div style="font-weight:800; color:${k.c}; font-size:13.5px;">${titre}</div>
+    ${detail ? `<div class="muted-small" style="margin-top:2px; color:#33475B;">${detail}</div>` : ""}
+    ${lig ? `<div class="muted-small" style="margin-top:2px;">${lig}</div>` : ""}
+  </div>`;
+}
+function bilanBandeauHtml(e, year){
+  const draft = getBilanDraft(e, year);
+  const valide = isBilanValidated(e, year);
+  if (valide) return etatBandeauHtml("done","✓ Bilan validé (verrouillé)","Il reste à l'archiver (N° de bilan SIAM obligatoire) et à l'envoyer à l'engagé. « Rouvrir » le rend de nouveau modifiable.");
+  if (e.statutBilan === "complement_demande") return etatBandeauHtml("wait","En attente de l'engagé : complément demandé","Quand il répond, importez sa réponse (1a ou 1b) ou collez-la, puis relisez et validez.");
+  const statuts = getBilanStatuts(e, year), contenus = getBilanContenus(e, year);
+  const nbRenseigne = Object.keys(statuts).filter(k=> statuts[k]==="realise" || statuts[k]==="en_cours").length + Object.keys(contenus).filter(k=> contenus[k] && contenus[k].texte && contenus[k].texte.trim()).length;
+  if (draft) return etatBandeauHtml("progress","Brouillon — non validé", "La synthèse est enregistrée dans le dossier de l'engagé (" + fmtDate(new Date(draft.savedAt)) + "). Les statuts et contenus saisis depuis sont aussi conservés.");
+  if (nbRenseigne) return etatBandeauHtml("progress","En cours de saisie — non validé","Statuts et contenus conservés pendant la session. La <b>synthèse</b> n'est enregistrée que par « Enregistrer le brouillon » (étape 3).");
+  return etatBandeauHtml("todo","Bilan à renseigner","Rien n'est encore saisi pour cette année : commencez par l'étape 1 (CFAR Pass, captures ou à la main).");
+}
+
+function dossierProchaineAction(e){
+  const meta = STATUT_BILAN_META[e.statutBilan] || STATUT_BILAN_META.a_faire;
+  const attendu = e.type==="equipe" ? eiasAttendus(e.membres.length) : 1;
+  const faits = getEiasRealises(e, e.cycleIndex);
+  const enCours = e.eiasEnCours && e.eiasEnCours.draft ? e.eiasEnCours.draft : null;
+  const bilan = { id:"bilan", label:"Bilan", etat: meta.label, c: meta.color, bg: meta.bg };
+  const eias = { id:"eias", label:"EIAS", etat: faits + " / " + attendu + (enCours ? " · 1 en cours" : ""), c: faits>=attendu ? "#2F7D5A" : (enCours ? "#2E5B8A" : "#5B6472"), bg: faits>=attendu ? "#E7F5EE" : (enCours ? "#EAF1FB" : "#EEF0F2") };
+  let titre, detail, bouton = null, cible = null, c = meta.color, bg = meta.bg, second = null;
+  if (meta.terminal){
+    titre = "Dossier clos — " + meta.label; detail = "Rien à faire pour cet engagé."; c = "#5B6472"; bg = "#EEF0F2";
+  } else if (enCours){
+    const att = enCours.complementDemandeLe;
+    titre = att ? "En attente de l'engagé : complément demandé le " + enCours.complementDemandeLe : "Analyse d'un EIAS en cours (brouillon conservé pendant la session)";
+    detail = att ? "Quand il répond, collez ses précisions dans l'analyse, puis lancez la nouvelle analyse." : "Reprenez là où vous vous êtes arrêté : relire, puis valider ou demander un complément.";
+    bouton = att ? "Reprendre l'analyse (réponse de l'engagé)" : "Reprendre l'analyse EIAS"; cible = "eias";
+    c = att ? "#9A6400" : "#2E5B8A"; bg = att ? "#FDF1DA" : "#EAF1FB";
+  } else if (e.statutBilan === "complement_demande"){
+    titre = "Bilan : en attente de l'engagé (complément demandé)"; detail = "Importez sa réponse (CFAR Pass ou captures) ou collez-la, puis relisez et validez."; bouton = "Ouvrir le bilan"; cible = "bilan";
+  } else if (e.statutBilan === "information_contradictoire" || e.statutBilan === "avis_defavorable"){
+    titre = "À traiter : " + meta.label; detail = "Ouvrez le bilan pour voir la suite à donner."; bouton = "Ouvrir le bilan"; cible = "bilan";
+  } else if (e.statutBilan === "en_cours"){
+    titre = "Bilan en cours"; detail = "Reprenez : statuts, contenus, appréciation, puis enregistrez ou validez."; bouton = "Reprendre le bilan"; cible = "bilan";
+  } else if (e.statutBilan === "a_faire"){
+    titre = "Bilan à faire"; detail = "Renseignez-le depuis CFAR Pass, des captures du SIAM, ou à la main."; bouton = "Commencer le bilan"; cible = "bilan";
+  } else {
+    titre = "Bilan " + meta.label.toLowerCase(); detail = faits < attendu ? "Il reste des EIAS à analyser pour cette année." : "Rien d'urgent."; 
+  }
+  if (!enCours && faits < attendu && cible !== "eias"){ second = { cible:"eias", label:"Analyser un EIAS (" + faits + " / " + attendu + ")" }; }
+  return { titre, detail, bouton, cible, second, c, bg, chips:[bilan, eias] };
+}
+function dossierProchaineActionHtml(e){
+  const a = dossierProchaineAction(e);
+  const chips = a.chips.map(x=>`<span style="display:inline-block; background:${x.bg}; color:${x.c}; border:1px solid ${x.c}; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; margin-right:6px;">${x.label} : ${escapeHtml(x.etat)}</span>`).join("");
+  const btn = (cible,label,primaire)=> `<button class="btn${primaire?"":" secondary"}" data-goto-${cible}="${e.id}" style="margin-right:8px; margin-top:6px;">${escapeHtml(label)} →</button>`;
+  return `<div class="card" style="border:2px solid ${a.c}; background:${a.bg}; margin-top:10px;">
+    <div style="font-size:11px; font-weight:800; letter-spacing:.06em; color:${a.c};">PROCHAINE ACTION</div>
+    <div style="font-size:16px; font-weight:700; color:#1F2A37; margin:2px 0;">${escapeHtml(a.titre)}</div>
+    <div class="muted-small" style="margin-bottom:6px;">${escapeHtml(a.detail)}</div>
+    <div>${chips}</div>
+    <div>${a.bouton ? btn(a.cible, a.bouton, true) : ""}${a.second ? btn(a.second.cible, a.second.label, !a.bouton) : ""}</div>
+  </div>`;
+}
 
 function renderEngageDetail(){
   if (!STATE.selectedEngageId) return "";
@@ -1878,13 +2050,14 @@ function renderEngageDetail(){
         <button class="btn small" id="sendRappelBtn" style="margin-top:8px;">✉️ Envoyer le rappel trimestriel</button>
       </div>`;
     })() : ""}
+    ${dossierProchaineActionHtml(e)}
     <div class="stepper" style="margin-top:10px;">
       <div class="today-marker" style="left:${computeTodayMarkerPercent(dates)}%;"><span class="tag">Aujourd'hui</span><span class="arrow">▼</span></div>
       ${stepsHtml}
     </div>
     <div style="margin-top:8px;">${statutBadge(e.statutBilan)}</div>
     <div class="muted-small" style="margin-top:8px;">${cycleNote}</div>
-    ${cycleNav}
+    <details style="margin-top:6px;"><summary class="muted-small" style="cursor:pointer;">🔧 Corriger la frise ou la date (rarement nécessaire)</summary>${cycleNav}</details>
     <div class="grid2" style="margin-top:18px;">
       <div>
         <div class="section-label">Pré-requis de l'année en cours</div>
@@ -3969,7 +4142,9 @@ function renderBilan(){
       </div>`;
     })()}
 
-    <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px; line-height:1.6;">
+    ${bilanBandeauHtml(e, year)}
+    <details style="margin-bottom:12px;"><summary class="muted-small" style="cursor:pointer; font-weight:700;">ℹ️ Parcours du bilan en 5 étapes — cliquer pour déplier</summary>
+    <div class="badge" style="display:block; white-space:normal; margin-top:6px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px; line-height:1.6;">
       <b>Parcours du bilan :</b><br/>
       <b>1 · Renseigner</b> — trois entrées, qui peuvent se combiner : <b>1a</b> CFAR Pass ou espace engagé (importer ce que l'engagé a rempli) · <b>1b</b> captures d'écran du SIAM lues par votre IA · <b>1c</b> coller à la main le contenu SIAM, activité par activité. Les activités déjà renseignées s'ouvrent en <b style="color:#2F7D5A;">vert</b>, celles qui viennent d'être récupérées en <b style="color:#C2610C;">orange</b> (« NOUVEAU »), pour une vue d'ensemble.<br/>
       → <b>2 · Relire et décider</b> : <b>2a</b> le statut de chaque activité et ses contenus, <b>2b</b> votre appréciation, puis la synthèse (avec ou sans IA), que vous pouvez retoucher<br/>
@@ -3977,12 +4152,13 @@ function renderBilan(){
       → <b>4 · Valider</b> (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici)<br/>
       → <b>5 · Archiver</b> (N° de bilan SIAM obligatoire) et envoyer à l'engagé
     </div>
+    </details>
     <details class="card" style="background:#F2FBF9; border-color:#0E7C6E;" ${(STATE.showImportEngage || (!getBilanResumeEngage(e, year) && !Object.keys(e.themesEngage||{}).length)) ? "open" : ""}>
       <summary class="section-label" style="cursor:pointer;">1a · 📬 CFAR Pass ou espace engagé : faire remplir par l'engagé, puis récupérer ses éléments</summary>
-      <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
+      <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. <b>Trois façons au choix</b> : l'inviter à <b>CFAR Pass</b> (outil permanent de l'engagé, dans son navigateur ; encore en phase de test), lui générer un <b>espace engagé</b> (fichier ponctuel pour ce bilan), ou ne rien changer et coller vous-même depuis le SIAM.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
-        <button class="btn secondary small" id="invitePassBtn" disabled aria-disabled="true" style="opacity:.5;cursor:not-allowed" title="Bientôt disponible : CFAR Pass est en phase de test">🎓 Inviter à CFAR Pass (bientôt)</button>
+        <button class="btn secondary small" id="invitePassBtn" title="CFAR Pass est en phase de test. Ouvre un mail d'invitation avec le lien (le N° FINESS de l'engagé y est ajouté s'il est renseigné ; aucun nom dans le lien)">🎓 Inviter à CFAR Pass</button>
         <button class="btn secondary small" id="exportPassBtn" title="Fichier à envoyer à l'engagé pour qu'il retrouve ses bilans dans CFAR Pass">📦 Exporter pour CFAR Pass</button>
         <button class="btn secondary small" id="toggleImportEngageBtn">${STATE.showImportEngage?"Masquer":"📥 Importer sa réponse (espace engagé ou CFAR Pass)"}</button>
       </div>
@@ -4706,7 +4882,7 @@ ${facts.resumeEngage}` : ""}`;
   };
 
   const invitePassBtn = document.getElementById("invitePassBtn");
-  if (invitePassBtn && !invitePassBtn.disabled) invitePassBtn.onclick = ()=>{
+  if (invitePassBtn) invitePassBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     const c = renderCourrier("invitation_pass", { lien: passLinkFor(e), expert: STATE.currentExpert.name });
     if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
@@ -5141,7 +5317,7 @@ function renderEias(){
         <div class="card-title">Analyse contradictoire — critique (positive) de l'analyse de l'engagé</div>
         <span class="badge ok">Brouillon IA</span>
       </div>
-      <div class="muted-small" style="margin-bottom:10px;">Selon le référentiel HAS et la méthode ALARM. Didactique pour l'engagé, valorise le travail de l'expert : cette critique et le complément apporté ci-dessous seront repris dans la synthèse finale (SIAM, Word).</div>
+      <div class="muted-small" style="margin-bottom:10px;">Selon le référentiel HAS et la méthode ALARM. Reprise dans la synthèse finale (SIAM, Word).</div>
       <div class="section-label">Points forts de l'analyse de l'engagé</div>
       <textarea rows="3" id="f_pointsForts" ${STATE.eiasValidated?"disabled":""}>${escapeHtml(cr.pointsForts||"")}</textarea>
       <div class="section-label">Points à compléter (grille ALARM, référentiel HAS)</div>
@@ -5156,29 +5332,27 @@ function renderEias(){
       </div>` : ""}
       <div style="margin:8px 0 12px;">
         <button class="btn secondary small" id="askEiasComplementBtn">✉️ Demander un complément à l'engagé</button>
-        <span class="muted-small" style="margin-left:6px;">Ouvre un mail (modifiable) avec les points forts et les points à compléter ci-dessus. L'analyse reste ici en brouillon, enregistré sur la fiche de l'engagé, non validé et non facturé : vous la reprenez à son retour.</span>
+        <span class="muted-small" style="margin-left:6px;">Ouvre un mail modifiable. L'analyse reste en brouillon sur la fiche de l'engagé.</span>
       </div>
       <div class="section-label">Corrections / précisions apportées par l'engagé (ou issues de l'échange) — à coller ici pour une nouvelle analyse</div>
       <textarea rows="4" id="f_complementExpert" placeholder="Ex. : Suite à l'échange téléphonique du … : l'engagé précise que … Ces précisions figurent en rubrique 6 du compte-rendu ; pour les intégrer à la synthèse, utilisez le bouton ci-dessous." ${STATE.eiasValidated?"disabled":""}>${escapeHtml(cr.complementExpert||"")}</textarea>
       <div style="margin:8px 0 4px;">
         <button class="btn secondary small" id="reintegrateEiasBtn">↻ Nouvelle analyse après corrections : copier le prompt</button>
-        <span class="muted-small" style="margin-left:6px;">Le Kit n'appelle aucune IA : ce bouton <b>copie</b> un prompt (synthèse précédente + corrections), que vous collez vous-même dans l'IA de votre choix.</span>
+        <span class="muted-small" style="margin-left:6px;">Il <b>copie</b> un prompt (le Kit n'appelle aucune IA). Les trois gestes sont expliqués juste en dessous.</span>
       </div>
-      ${STATE.eiasPromptText && STATE.reintegrationEnCours ? `
       <div style="margin-top:10px; background:#EAF1FB; border:1px solid #c9d9ee; border-radius:8px; padding:10px 12px;">
-        <div style="font-weight:700; font-size:12.8px; color:var(--navy); margin-bottom:6px;">Prompt copié — il vous reste trois gestes</div>
+        <div style="font-weight:700; font-size:12.8px; color:var(--navy); margin-bottom:6px;">Nouvelle analyse après corrections : trois gestes</div>
         <ol class="muted-small" style="margin:0 0 8px 18px; padding:0; line-height:1.6;">
-          <li>Ouvrez votre IA (Claude, ChatGPT…), <b>collez le prompt</b> (Ctrl+V ou ⌘+V) et attendez sa réponse.</li>
-          <li>Copiez la réponse de l'IA (bouton « Copier » de son bloc de code) et <b>collez-la dans la zone ci-dessous</b>.</li>
-          <li>Cliquez « Charger la réponse » : la synthèse est remplacée par la version corrigée, un nouvel avis est proposé, les corrections sont intégrées. Vous relisez, puis vous validez.</li>
+          <li>Cliquez sur le bouton ci-dessus : le prompt est <b>copié</b>${STATE.reintegrationEnCours ? " <b style=\"color:#2F7D5A;\">(fait ✓)</b>" : ""}.</li>
+          <li>Ouvrez votre IA (Claude, ChatGPT…), <b>collez le prompt</b> (Ctrl+V ou ⌘+V), attendez sa réponse, puis copiez-la (bouton « Copier » de son bloc de code).</li>
+          <li><b>Revenez ici et collez la réponse de l'IA dans la zone ci-dessous</b>, puis « Charger la réponse » : la synthèse est remplacée par la version corrigée, un nouvel avis est proposé, les corrections sont intégrées. Vous relisez, puis vous validez.</li>
         </ol>
-        <div style="margin-bottom:6px;"><button class="btn secondary small" id="selectPromptBtn2">Copier à nouveau le prompt</button> <span class="muted-small">(si la copie automatique a échoué ou si vous avez copié autre chose depuis)</span></div>
         <textarea rows="5" id="pasteResponseArea2" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder='Collez ici la réponse de l’IA (JSON)…'></textarea>
-        <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button class="btn small" id="loadPasteBtn2">Charger la réponse</button>
-          <a class="linklike" id="cancelReintegrationBtn" style="align-self:center;">Annuler</a>
+          ${STATE.reintegrationEnCours ? `<button class="btn secondary small" id="selectPromptBtn2">Copier à nouveau le prompt</button><a class="linklike" id="cancelReintegrationBtn">Annuler</a>` : ""}
         </div>
-      </div>` : ""}
+      </div>
     </div>`;
 
     if (STATE.eiasValidated){
@@ -5229,7 +5403,7 @@ function renderEias(){
         <button class="btn secondary" id="pasteAgainBtn" title="Utile pour comparer avec une autre IA, ou si la première réponse était décevante. La réponse collée remplace toute l'analyse ci-dessus.">📋 Coller la réponse d'une autre IA</button>
         <button class="btn" id="validateBtn">✓ Valider l'analyse</button>
       </div>
-      <div class="muted-small" style="margin-top:8px;"><b>Deux façons de « recommencer » une analyse :</b> « Coller la réponse d'une autre IA » sert à obtenir un second avis (autre IA, ou nouvel essai si la première réponse est décevante) — la réponse collée <b>remplace</b> l'analyse (synthèse, critique, avis). Pour intégrer les <b>corrections de l'engagé</b>, utilisez plutôt « Nouvelle analyse après corrections » (plus haut). <b>Valider</b> verrouille cette version (« ✎ Modifier à nouveau » la rouvre), l'archive dans le dossier de l'engagé, active l'export SIAM / Word et compte l'EIAS une seule fois. Rien n'est transmis à une base commune sans cette validation explicite (cf. spécification §3.2 et §6.4).</div>
+      <details style="margin-top:8px;"><summary class="muted-small" style="cursor:pointer; font-weight:700;">En savoir plus : recommencer, valider, rouvrir</summary><div class="muted-small" style="margin-top:4px;"><b>Deux façons de « recommencer » une analyse :</b> « Coller la réponse d'une autre IA » sert à obtenir un second avis (autre IA, ou nouvel essai si la première réponse est décevante) — la réponse collée <b>remplace</b> l'analyse (synthèse, critique, avis). Pour intégrer les <b>corrections de l'engagé</b>, utilisez plutôt « Nouvelle analyse après corrections » (plus haut). <b>Valider</b> verrouille cette version (« ✎ Modifier à nouveau » la rouvre), l'archive dans le dossier de l'engagé, active l'export SIAM / Word et compte l'EIAS une seule fois. Rien n'est transmis à une base commune sans cette validation explicite (cf. spécification §3.2 et §6.4).</div></details>
     </div>`;
     }
   }
@@ -5275,7 +5449,7 @@ function renderEias(){
       <input type="checkbox" id="casAnalyseRmm" ${STATE.eiasInputs.analyseRmm?"checked":""} /> Cet EIAS a été (ou sera) analysé en RMM/CREX/REMED
     </label>
 
-    <div class="muted-small" style="margin-top:6px;">Rédigez l'analyse contradictoire vous-même selon le référentiel HAS et la méthode ALARM, ou copiez le prompt pour le soumettre à l'IA de votre choix puis collez sa réponse ci-dessous. Rien n'est transmis à un tiers par cette application, et rien n'est transmis à la base commune tant que l'expert n'a pas validé.</div>
+    <div class="muted-small" style="margin-top:6px;">Copiez le prompt, collez-le dans votre IA, puis collez sa réponse ci-dessous. Rien n'est transmis à un tiers par cette application ; rien n'arrive à la base commune sans votre validation.</div>
     <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn" id="manualDraftBtn">✎ Analyse de l'expert</button>
       <button class="btn secondary" id="copyPromptBtn">Copier le prompt (pour toute IA)</button>
@@ -5338,16 +5512,21 @@ function eiasParcoursHtml(){
     corrections: (dr && dr._recorded ? "<b>Déjà archivé : le Word ne changera qu'après une nouvelle validation.</b> " : "") + "Des corrections sont prêtes : cliquez <b>« ↻ Nouvelle analyse après corrections »</b> (copie un prompt), collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre.",
     valide: "Analyse validée et verrouillée : exports SIAM / Word / mail disponibles. « ✎ Modifier à nouveau » la rouvre sans recompter ni refacturer."
   }[et];
-  const enreg = STATE.eiasTestMode
-    ? "🧪 Mode test : rien n'est enregistré."
-    : (et==="valide" ? "✓ Archivé dans le dossier de l'engagé." : (dr || Object.values(STATE.eiasInputs||{}).some(v=>v && (""+v).trim()) ? "💾 Brouillon enregistré automatiquement sur la fiche de l'engagé (non validé, non facturé) : vous pouvez changer d'onglet ou quitter, puis reprendre ici. Il est inclus dans l'export JSON du Kit." : ""));
+  const bandeau = STATE.eiasTestMode
+    ? etatBandeauHtml("todo","🧪 Mode test — rien n'est conservé","Exercice sans engagé : aucune donnée n'est enregistrée ni facturée.")
+    : ({
+        saisie:      ()=> etatBandeauHtml("todo","Analyse à commencer","Rien n'est encore enregistré pour cet EIAS."),
+        relecture:   ()=> etatBandeauHtml("progress","Brouillon — non validé, non facturé","Conservé sur la fiche de l'engagé pendant la session : changer d'onglet est sans risque."),
+        attente:     ()=> etatBandeauHtml("wait","En attente de l'engagé" + (dr && dr.complementDemandeLe ? " (complément demandé le " + escapeHtml(dr.complementDemandeLe) + ")" : ""),"Le brouillon reste sur sa fiche ; vous le reprenez quand il répond."),
+        corrections: ()=> etatBandeauHtml("progress","Corrections de l'engagé reçues — nouvelle analyse à lancer","Brouillon non validé, non facturé."),
+        valide:      ()=> etatBandeauHtml("done","✓ Analyse validée et archivée","Verrouillée dans le dossier de l'engagé ; comptée et facturée une seule fois.")
+      }[et])();
   return `<div class="card" style="padding:12px 14px;">
+    ${bandeau}
     <div style="display:flex; gap:6px; flex-wrap:wrap;">${steps.map(x=>chip(x[0],x[1],x[2])).join("")}</div>
     <div style="margin-top:8px; font-size:12.8px;"><b>Prochaine action.</b> ${suite}</div>
-    ${enreg ? `<div class="muted-small" style="margin-top:4px;">${enreg}</div>` : ""}
   </div>`;
 }
-
 function escapeHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
 // Détection basique (par motifs) d'éléments potentiellement identifiants — noms d'établissement
@@ -6459,6 +6638,11 @@ function attachEiasEvents(){
       if (el) STATE.eiasDraft.critique[crIds[id]] = el.value;
     });
 
+    if (!STATE.eiasTestMode && !String(STATE.eiasDraft.synthese.numeroSiam || "").trim()){
+      const champ = document.getElementById("f_numeroSiamEias");
+      if (champ){ champ.scrollIntoView && champ.scrollIntoView({behavior:"smooth", block:"center"}); champ.focus(); }
+      if (!confirm("⚠️ Le N° d'EIAS (SIAM) n'est pas renseigné.\n\nIl identifie cet EIAS dans le dossier de l'engagé et sert à la facturation. Une fois l'analyse validée, il reste modifiable seulement en la rouvrant.\n\nOK = valider quand même · Annuler = revenir pour saisir le numéro.")) return;
+    }
     if (STATE.eiasDraft.evaluation && STATE.eiasDraft.evaluation.kitCrit) appliquerCriteresKit(STATE.eiasDraft.evaluation);
     { const c2 = STATE.eiasDraft.critique;
       if (!c2.decisionExpert){ const a = (c2.avisExpert||"").trim(); if (/^Analyse valid/i.test(a)) c2.decisionExpert = "Analyse validée"; else if (/^Analyse à compl/i.test(a)) c2.decisionExpert = "Analyse à compléter"; } }
@@ -6600,7 +6784,7 @@ function attachEiasEvents(){
       persistEiasWork();
       setState({});
     }
-    toast("Mail de demande de complément ouvert dans votre messagerie (modifiable avant envoi). L'analyse reste enregistrée en brouillon sur la fiche de l'engagé.", 8000);
+    toast("Mail de demande de complément ouvert dans votre messagerie (modifiable avant envoi). L'analyse reste en brouillon sur la fiche de l'engagé (pensez à exporter la sauvegarde .json pour la retrouver demain).", 9000);
   };
 
   const unlockEiasBtn = document.getElementById("unlockEiasBtn");
@@ -7919,6 +8103,7 @@ function renderDidacticiel(){
   const isAdmin = STATE.currentExpert && STATE.currentExpert.isAdmin;
 
   const pillsHtml = `
+  <div style="background:#EAF1FB; color:#2E5B8A; border:1px solid #2E5B8A; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:13px;"><b>À quoi sert cet écran ?</b> À consulter les attendus, exemples et ressources de chaque activité du SIAM, pour vous ou pour les adresser à un engagé. Rien à saisir ici : choisissez une vue ci-dessous.</div>
   <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
     <button class="pill-btn ${view==="piliers"?"active":""}" data-view="piliers">Par pilier (Intitulé SIAM)</button>
     <button class="pill-btn ${view==="repertoire"?"active":""}" data-view="repertoire">Répertoire des mots-clés</button>
@@ -9331,7 +9516,7 @@ function renderFacturation(){
         <div class="muted-small">Total à régler</div>
       </div>
     </div>
-    ${!seuilOk ? `<div class="badge warn" style="display:block; margin-top:14px; white-space:normal; padding:8px 12px;">La facturation doit être faite avec 5 EIAS acceptés au minimum (${eiasAcceptes.length}/5 pour l'instant).</div>` : ""}
+    ${(()=>{ const k = FACTURATION.length===0 ? PALETTE_ETAT.todo : (seuilOk ? PALETTE_ETAT.done : PALETTE_ETAT.wait); const msg = FACTURATION.length===0 ? "Rien à facturer pour l'instant : les lignes apparaissent automatiquement à la validation d'un EIAS ou d'un bilan (avec son numéro SIAM)." : (seuilOk ? "Seuil atteint (" + eiasAcceptes.length + " EIAS acceptés, 5 minimum) : vous pouvez exporter la facture ci-dessous." : "Pas encore facturable : 5 EIAS acceptés au minimum (" + eiasAcceptes.length + "/5 pour l'instant)."); return `<div style="margin-top:14px; background:${k.bg}; color:${k.c}; border:1px solid ${k.c}; border-radius:8px; padding:8px 12px; font-weight:700; font-size:13px;">${msg}</div>`; })()}
   </div>`;
 
   const rows = FACTURATION.map(l=>{
@@ -9366,7 +9551,7 @@ function renderFacturation(){
   const exportCard = `
   <div class="card">
     <div class="card-title" style="margin-bottom:8px;">Export</div>
-    <div class="muted-small" style="margin-bottom:12px;">Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. L'export remet ensuite le compteur à zéro pour la période suivante.</div>
+    <div class="muted-small" style="margin-bottom:12px;"><b>Ces lignes ne sont conservées que pendant la session</b> : exportez la facture (ci-dessous) ou sauvegardez votre .json avant de fermer le navigateur. Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. L'export remet ensuite le compteur à zéro pour la période suivante.</div>
     <button class="btn" id="exportFacturationBtn" ${FACTURATION.length===0?"disabled":""}>📤 Exporter la facture et l'annexe (et remettre à zéro)</button>
   </div>`;
 
@@ -9578,8 +9763,9 @@ function renderBase(){
   return `
   <div class="placeholder-card">
     <div class="icon">🗄️</div>
-    <div class="ttl">Réservé aux gestionnaires — développement V3</div>
-    <div>Consultation transverse des synthèses anonymisées, regroupement thématique, détection de signaux (thèmes récurrents ou émergents) et note de veille sanitaire périodique. Nécessite au préalable un backend commun et une analyse d'impact RGPD (AIPD) — cf. spécification §9 et note de projet §5.</div>
+    <div class="ttl">Base commune — pas encore disponible</div>
+    <div class="muted-small" style="margin-bottom:8px;">Rien à faire ici pour l'instant : cet espace sera ouvert aux gestionnaires dans une version ultérieure (V3).</div>
+    <div>À terme : consultation transverse des synthèses anonymisées, regroupement thématique, détection de signaux (thèmes récurrents ou émergents) et note de veille sanitaire périodique. Nécessite au préalable un backend commun et une analyse d'impact RGPD (AIPD) — cf. spécification §9 et note de projet §5.</div>
   </div>`;
 }
 
