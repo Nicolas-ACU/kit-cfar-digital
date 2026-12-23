@@ -978,6 +978,8 @@ function renderModeEmploiModal(){
           </ul>
           Pensez au rappel de recopier les corrections dans le SIAM une fois celles-ci apportées. Le Didacticiel (onglet séparé) reste, lui, réservé à un envoi ponctuel — à la demande de l'engagé ou lors d'un contact trimestriel — indépendamment du bilan.
           <br/><br/>
+          <b>Appréciation enrichie par l'IA.</b> Si vous chargez une réponse d'IA, son « message à l'engagé » enrichit votre appréciation : il est alors repris dans le mail « bilan validé » et dans la section « Appréciation de l'expert » du Word, à la place de votre texte brut. Un encadré ambre et une confirmation vous invitent à le relire avant l'envoi ou le téléchargement. Sans réponse d'IA, c'est votre appréciation telle que saisie qui est reprise.
+          <br/><br/>
           Une fois le bilan complet : <i>« ✓ Valider le bilan »</i> (relisez, corrigez, copiez ou téléchargez autant de fois que nécessaire) ; le bouton <i>« ✉️ Envoyer le bilan validé à l'engagé »</i> apparaît alors et ouvre un mail reprenant votre appréciation et les propositions de travail pour l'année suivante. Ensuite : <i>« 📦 Archiver le bilan »</i> après avoir renseigné le numéro du bilan (indispensable pour la facturation) — cette dernière étape est définitive. La synthèse courte (pré-requis + appréciation) est à recopier dans le SIAM ; la synthèse complète, détaillée, n'existe que dans le document Word à joindre en pièce jointe.
           <br/><br/>
           <b>Antériorité sur le bilan d'accréditation.</b> Le suivi porte sur 4 ans : à l'ouverture d'un bilan d'accréditation, les activités déjà réalisées ou en cours lors des 3 bilans annuels précédents sont reprises, <i style="color:#5B4B8A;">en italique violet</i> avec un repère « ANTÉRIORITÉ » et le contenu déclaré à l'époque. Elles comptent dans les pré-requis, les jauges par pilier, la synthèse et le Word (où elles restent signalées en italique violet) ; les EIAS sont cumulés sur la période. Le sélecteur de statut de chaque activité ne concerne que l'année d'accréditation en cours (une activité « en cours » dans le passé n'est pas considérée comme réalisée). Les compteurs repartent à zéro après l'archivage du bilan d'accréditation, pour le Bilan Annuel 1 du cycle suivant.
@@ -1212,7 +1214,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (a8) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (a11) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1748,6 +1750,21 @@ function etatBandeauHtml(kind, titre, detail){
   </div>`;
 }
 /* État réel de la saisie du bilan (même source pour le bandeau du Bilan, la fiche engagé et la liste). */
+function eiasBilanListeHtml(e, year){
+  const liste = dossiersEiasPourBilan(e, year);
+  if (!liste.length) return `<div class="muted-small" style="margin:4px 0 10px; padding:8px 10px; background:#F7F9FC; border-radius:6px;">Aucune analyse EIAS validée archivée pour cette période (le compteur peut venir d'une saisie manuelle).</div>`;
+  const items = liste.map(d=>{
+    const num = d.synthese && d.synthese.numeroSiam ? " · N° SIAM " + escapeHtml(d.synthese.numeroSiam) : "";
+    const kw = d.motsCles && d.motsCles.length ? "<br/><span class='muted-small'>Mots-clés : " + escapeHtml(d.motsCles.join(", ")) + "</span>" : "";
+    const axe = d.axes ? "<br/><span class='muted-small'>Axe d'amélioration retenu : " + escapeHtml(truncateForPrompt(d.axes, 200)) + "</span>" : "";
+    return `<li style="margin-bottom:6px;"><b>${escapeHtml(d.titre)}</b> <span class="muted-small">(${fmtDate(new Date(d.date))}${num})</span><br/><span class="muted-small">Analysé en RMM/CREX/REMED : ${d.analyseRmm?"oui":"non"}</span>${kw}${axe}</li>`;
+  }).join("");
+  return `<div style="margin:4px 0 10px; padding:8px 12px; background:#F2FBF9; border:1px solid #0E7C6E; border-radius:8px; font-size:12.5px;">
+    <div style="font-weight:700; color:#0E7C6E; margin-bottom:4px;">EIAS validés sur la période (${liste.length})</div>
+    <ul style="margin:0; padding-left:18px;">${items}</ul>
+    <div class="muted-small" style="margin-top:6px;">Cette liste figure déjà, en section dédiée, dans le Word du bilan : inutile de la recopier. Dans votre appréciation (2b), commentez ce qui vous a marqué (qualité des analyses, axes retenus).</div>
+  </div>`;
+}
 function bilanSaisieEtat(e, year){
   const dr = e.bilanDrafts && e.bilanDrafts["y"+year];
   if (dr && dr.validated) return "valide";
@@ -3223,7 +3240,7 @@ function attachEngagesEvents(){
       if (!dos) return;
       const stageIdx = stagesFor(e).indexOf(dos.etape);
       const filename = bilanWordFileName(e, stageIdx>=0?stageIdx:0);
-      downloadWordDoc(bilanWordHtml(e, stageIdx>=0?stageIdx:0, dos.syntheseSiam, dos.appreciation, dos.resumeEngage, true), filename);
+      downloadWordDoc(bilanWordHtml(e, stageIdx>=0?stageIdx:0, dos.syntheseSiam, dos.appreciationEnrichie || dos.appreciation, dos.resumeEngage, true), filename);
       toast("Synthèse téléchargée (Word).");
     };
   });
@@ -3735,8 +3752,18 @@ function getBilanDraft(e, year){
 function setBilanDraft(e, year, siam, engage, numeroBilan){
   if (!e.bilanDrafts) e.bilanDrafts = {};
   const previous = e.bilanDrafts["y"+year] || {};
-  e.bilanDrafts["y"+year] = { siam, engage, numeroBilan: numeroBilan !== undefined ? numeroBilan : previous.numeroBilan, validated: previous.validated || false, savedAt: TODAY.toISOString() };
+  e.bilanDrafts["y"+year] = { siam, engage, numeroBilan: numeroBilan !== undefined ? numeroBilan : previous.numeroBilan, validated: previous.validated || false, engageIA: previous.engageIA || false, savedAt: TODAY.toISOString() };
 }
+function setEngageIA(e, year, val){ const d = getBilanDraft(e, year); if (d) d.engageIA = !!val; }
+// Appréciation retenue pour le mail et le Word : le message enrichi par l'IA (relu et éventuellement modifié par l'expert) s'il existe, sinon l'appréciation saisie.
+function appreciationPourEnvoi(e, year){
+  const d = getBilanDraft(e, year);
+  const live = document.getElementById("syntheseEngageText");
+  const txt = ((live && STATE.selectedEngageId===e.id ? live.value : (d && d.engage)) || "").trim();
+  if (d && d.engageIA && txt) return txt;
+  return getBilanAppreciation(e, year) || "";
+}
+function appreciationEstEnrichie(e, year){ const d = getBilanDraft(e, year); return !!(d && d.engageIA && (d.engage||"").trim()); }
 // Enregistre uniquement le N° de bilan SIAM dans le brouillon (le crée au besoin), sans toucher au reste.
 function setBilanNumero(e, year, numero, siam, engage){
   if (!e.bilanDrafts) e.bilanDrafts = {};
@@ -4203,7 +4230,8 @@ function renderBilan(){
         <div style="margin-bottom:6px;"><span class="badge ${preReqOk.rmm?'ok':'warn'}">RMM/CREX/REMED</span></div>
         <div style="margin-bottom:6px;"><span class="badge ${preReqOk.checklist?'ok':'warn'}">Check-list utilisée</span></div>
         <div style="margin-bottom:6px;"><span class="badge ${preReqOk.formation?'ok':'warn'}">Formation Gestion des Risques (12h/4ans)</span></div>
-        <div style="margin-bottom:6px;"><span class="badge ${preReqOk.eias?'ok':'warn'}">EIAS : ${getEiasRealises(e, year)}/${attendu}</span></div>
+        <div style="margin-bottom:6px;"><a id="toggleEiasBilanBtn" class="badge ${preReqOk.eias?'ok':'warn'}" style="cursor:pointer; text-decoration:none;" title="Cliquer pour voir la liste des EIAS validés (elle figure aussi dans le Word) et en parler dans votre appréciation">EIAS : ${getEiasRealises(e, year)}/${attendu} ${STATE.eiasBilanOuvert?"▾":"▸ voir la liste"}</a></div>
+        ${STATE.eiasBilanOuvert ? eiasBilanListeHtml(e, year) : ""}
         <div style="margin-bottom:6px;"><span class="badge ${preReqOk.activitesPiliers?'ok':'warn'}">${preReqByKey.activitesPiliers.label}</span></div>
       </div>
       <div>
@@ -4336,9 +4364,10 @@ function renderBilanReport(e, year){
 
     <div class="section-label" style="margin-top:18px;">Synthèse rédigée — TEXTE MODIFIABLE (généré avec ou sans IA, vous pouvez encore le retoucher avant validation) — pour le collage dans le SIAM ; n'est plus dupliquée dans le document Word (qui reprend déjà pré-requis, EIAS et activités par pilier sous forme de tableaux plus lisibles)</div>
     <textarea rows="9" id="syntheseText">${escapeHtml(STATE.bilanSynthese||"")}</textarea>
-    <div class="muted-small" style="margin-top:4px;">Vos modifications sont prises en compte immédiatement dans le brouillon enregistré et l'archive — inutile de relancer l'IA après une correction manuelle. Le document Word ne reprend que l'aperçu structuré ci-dessus et votre appréciation ci-dessous.</div>
+    <div class="muted-small" style="margin-top:4px;">Vos modifications sont prises en compte immédiatement dans le brouillon enregistré et l'archive — inutile de relancer l'IA après une correction manuelle. Le document Word ne reprend que l'aperçu structuré ci-dessus et votre appréciation ci-dessous (ou, si vous avez chargé une réponse d'IA, le message à l'engagé qui l'enrichit, à relire).</div>
 
     <div class="section-label" style="margin-top:14px;">Message adressé à l'engagé (éditable)</div>
+    ${appreciationEstEnrichie(e, year) ? `<div style="background:#FDF1DA; color:#7A4F00; border:1px solid #9A6400; border-radius:8px; padding:8px 12px; margin:6px 0; font-size:12.8px;"><b>✎ À relire attentivement : c'est « votre » appréciation, enrichie par l'IA.</b> Ce message est repris tel quel, à la place de votre appréciation brute, dans le <b>mail « bilan validé »</b> et dans la section « Appréciation de l'expert » du <b>Word</b>. Corrigez-le directement ci-dessous si besoin ; les listes « Activités à revoir » et « Propositions » sont ajoutées à la suite par le Kit.</div>` : ""}
     <textarea rows="6" id="syntheseEngageText">${escapeHtml(STATE.bilanSyntheseEngage||"")}</textarea>
     <div class="muted-small" style="margin-top:4px;">Ce texte inclut déjà, à la suite, les deux sections « Activités à revoir » (activités « à améliorer », avec votre précision) et « Propositions de travail pour l'année prochaine » (activités « à travailler l'an prochain », avec les liens du didacticiel) — cliquez sur « 📝 Générer la synthèse » pour les mettre à jour après une modification. Elles sont aussi reprises dans le document Word, pour garder une trace écrite même pour un engagé qui n'utilise pas l'espace engagé (JSON).</div>
     <div style="margin-top:6px;"><a class="linklike" id="regenEngageMsgBtn" style="font-size:12.5px;">🔄 Régénérer ce message avec l'appréciation actuelle</a></div>
@@ -4608,6 +4637,8 @@ function attachBilanEvents(){
       getBilanAAmeliorerJustif(e, STATE.bilanYear || 0)[ta.getAttribute("data-justif")] = ta.value;
     };
   });
+  const toggleEiasBilanBtn = document.getElementById("toggleEiasBilanBtn");
+  if (toggleEiasBilanBtn) toggleEiasBilanBtn.onclick = ()=> setState({ eiasBilanOuvert: !STATE.eiasBilanOuvert });
   const appreciationInput = document.getElementById("bilanAppreciationInput");
   if (appreciationInput) appreciationInput.onblur = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
@@ -4740,6 +4771,7 @@ ${facts.resumeEngage}` : ""}`;
     const syntheseEngage = deterministicEngageMessage(e, year, getBilanAppreciation(e, year));
     setState({ bilanSynthese: syntheseSiam, bilanSyntheseEngage: syntheseEngage });
     setBilanDraft(e, year, syntheseSiam, syntheseEngage);
+    setEngageIA(e, year, false);
     setEngageMsgSnapshot(e, year);
     setBilanDataSnapshot(e, year);
     toast("Synthèse générée à partir des données saisies — modifiable ci-dessous."); setTimeout(()=>{ const t=document.getElementById("syntheseText"); if(t && t.scrollIntoView) t.scrollIntoView({behavior:"smooth",block:"center"}); },80);
@@ -4762,6 +4794,7 @@ ${facts.resumeEngage}` : ""}`;
     const siam = document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || "");
     setState({ bilanSyntheseEngage: syntheseEngage });
     setBilanDraft(e, year, siam, syntheseEngage);
+    setEngageIA(e, year, false);
     setEngageMsgSnapshot(e, year);
     toast("Message à l'engagé régénéré avec l'appréciation actuelle.");
   };
@@ -4824,6 +4857,7 @@ ${facts.resumeEngage}` : ""}`;
       const syntheseEngage = parsed.syntheseEngage;
       setState({ bilanSynthese: syntheseSiam, bilanSyntheseEngage: syntheseEngage, showBilanPaste:false });
       setBilanDraft(e, year, syntheseSiam, syntheseEngage);
+      setEngageIA(e, year, !!(syntheseEngage && syntheseEngage.trim()));
       setEngageMsgSnapshot(e, year);
       setBilanDataSnapshot(e, year);
       const w = (parseBilanResponse.lastWarnings||[]);
@@ -4880,7 +4914,8 @@ ${facts.resumeEngage}` : ""}`;
       if (!proceed) return;
     }
     const syntheseText = document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || "");
-    const appreciation = getBilanAppreciation(e, year);
+    if (appreciationEstEnrichie(e, year) && !window.confirm("Le Word reprendra le message à l'engagé (votre appréciation enrichie par l'IA) dans la section « Appréciation de l'expert ».\n\nL'avez-vous relu et validé comme étant bien « votre » appréciation ?")) return;
+    const appreciation = appreciationPourEnvoi(e, year);
     const resumeEngage = getBilanResumeEngage(e, year);
     const filename = bilanWordFileName(e, year);
     downloadWordDoc(bilanWordHtml(e, year, syntheseText, appreciation, resumeEngage), filename);
@@ -5026,7 +5061,9 @@ ${facts.resumeEngage}` : ""}`;
   if (sendBilanValideBtn) sendBilanValideBtn.onclick = ()=>{
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
     const year = STATE.bilanYear || 0;
-    const c = renderCourrier("bilan_valide_engage", bilanMailVars(e, year));
+    if (appreciationEstEnrichie(e, year) && !window.confirm("Le mail reprendra le message ci-dessus (votre appréciation enrichie par l'IA), à la place de votre appréciation brute.\n\nL'avez-vous relu, corrigé si besoin, et validé comme étant bien « votre » appréciation ?")) return;
+    const vars = bilanMailVars(e, year); vars.appreciation = appreciationPourEnvoi(e, year);
+    const c = renderCourrier("bilan_valide_engage", vars);
     if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
     window.open(buildMailUrl(resolveMailRecipient(e), c.subject, c.body), "_blank");
     toast("Mail ouvert — pensez à joindre manuellement la synthèse Word téléchargée.");
@@ -5161,6 +5198,7 @@ ${facts.resumeEngage}` : ""}`;
       syntheseSiam: document.getElementById("syntheseText") ? document.getElementById("syntheseText").value : (STATE.bilanSynthese || ""),
       syntheseEngage: document.getElementById("syntheseEngageText").value,
       appreciation: getBilanAppreciation(e, year),
+      appreciationEnrichie: appreciationEstEnrichie(e, year) ? appreciationPourEnvoi(e, year) : "",
       resumeEngage: getBilanResumeEngage(e, year), membresValid: e.equipe ? Object.assign({}, getMembresValid(e, year)) : undefined,
       activitesEngage: Object.keys(annotations).filter(k=>annotations[k]),
       preReqSnapshot: computeBilanPreReq(e, year).map(r=>({ label:r.label, ok:r.ok })),
