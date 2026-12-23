@@ -941,7 +941,7 @@ function renderModeEmploiModal(){
         ${section("🩺 Analyse EIAS", `
           Un mode test existe pour travailler un EIAS sans l'attribuer à un engagé (préparation de RMM, cas personnel...) — rien n'y est conservé d'une session à l'autre.
           <br/><br/>
-          <b>Corriger un EIAS déjà validé, ou demander un complément à l'engagé.</b> Juste après la validation, <i>« ✎ Modifier à nouveau »</i> (en bas à droite de l'analyse) la rouvre. Plus tard, ouvrez la fiche de l'engagé (Gestion des engagés), rubrique <i>« Dossiers EIAS archivés »</i>, dépliez le dossier et cliquez sur <i>« ✎ Rouvrir pour modifier »</i> : corrigez, complétez le champ « Complément de l'expert », puis <i>« ✓ Valider l'analyse »</i> à nouveau — l'EIAS n'est ni recompté ni refacturé. Quand l'engagé a renvoyé ses corrections : collez-les dans le champ <i>« Corrections / précisions apportées par l'engagé »</i>, puis <i>« ↻ Nouvelle analyse après corrections de l'engagé »</i> copie un prompt (synthèse précédente + corrections, sans l'historique des échanges). Collez-le dans votre IA, puis sa réponse dans « Coller une réponse IA » : vous obtenez la synthèse corrigée et complète (une seule cause immédiate, grille ALARM, exigences HAS), de nouveaux points forts / points à compléter portant sur la dernière version, et un <i>« Complément de l'expert »</i> (avis) proposé (félicitations et validation, ou invitation à progresser) que vous pouvez modifier. Ce complément (seule note de l'expert reprise) figure dans le compte-rendu Word, le résumé SIAM et les mails à l'engagé. Tant que l'analyse n'est pas acceptable, vous pouvez redemander un complément, puis recommencer. Vous pouvez aussi simplement corriger les champs de la synthèse à la main. Pour demander des précisions à l'engagé, <i>« ✉️ Demander un complément à l'engagé »</i> (sous les points à compléter, ou sous l'analyse validée) ouvre un mail reprenant ses points forts et les points à compléter ; le texte est modifiable dans Didacticiel → Modèles de courriers.
+          <b>Parcours d'une analyse, avec ou sans complément.</b> Un bandeau « Prochaine action » en haut de l'écran indique où vous en êtes. <b>① Part déclarative</b> collée (ou lue sur captures). <b>② « Copier le prompt »</b> : le Kit n'appelle aucune IA, il copie un texte que vous collez dans l'IA de votre choix ; vous copiez sa réponse et la collez dans la zone prévue, puis « Charger ». <b>③ Relecture</b> : vous corrigez les rubriques, les points forts / à compléter et l'avis. <b>④ Décision</b> : soit <i>« ✓ Valider l'analyse »</i> (verrouille, archive dans le dossier de l'engagé, l'EIAS est compté et facturé une seule fois) ; soit <i>« ✉️ Demander un complément à l'engagé »</i> (ouvre un mail modifiable : l'analyse reste en <b>brouillon enregistré automatiquement sur la fiche de l'engagé</b>, non validé, non facturé, avec la mention « En attente de l'engagé » dans la liste ; vous pouvez fermer et revenir). Les deux boutons « Avis : analyse à valider / à compléter » choisissent seulement le texte de l'avis, ils n'envoient ni ne valident rien. <b>⑤ Retour de l'engagé</b> : collez ses précisions dans <i>« Corrections / précisions apportées par l'engagé »</i>, cliquez <i>« ↻ Nouvelle analyse après corrections : copier le prompt »</i>, collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre sous le bouton et « Charger la réponse » : la synthèse est refaite avec les corrections (une seule cause immédiate, grille ALARM, exigences HAS), avec de nouveaux points forts / points à compléter et un avis proposé. Retour en ③ ; vous pouvez redemander un complément autant que nécessaire. Vous pouvez aussi simplement corriger les champs à la main. <b>⑥ Corriger un EIAS déjà validé</b> : juste après la validation, <i>« ✎ Modifier à nouveau »</i> ; plus tard, fiche de l'engagé → <i>« Dossiers EIAS archivés »</i> → <i>« ✎ Rouvrir pour modifier »</i> ; à la nouvelle validation, l'EIAS n'est ni recompté ni refacturé. Le « Complément de l'expert » (seule note de l'expert reprise) figure dans le compte-rendu Word, le résumé SIAM et les mails à l'engagé. Le texte des mails est modifiable dans Didacticiel → Modèles de courriers.
           <br/><br/>
           Renseignez les rubriques demandées (copier-coller aisé depuis le SIAM), cochez le cas échéant <i>« analysé en RMM/CREX/REMED »</i>, puis choisissez : rédiger vous-même l'<i>« Analyse de l'expert »</i>, ou copier le prompt fourni pour le soumettre à une IA de votre choix et coller sa réponse (format JSON) — la même IA peut aussi vous être utile pour reformuler une analyse reçue d'ailleurs. <b>Un contrôle basique des éléments identifiants est effectué dès la copie du prompt</b>, avant toute transmission à une IA externe — pas seulement à la validation finale.
           <br/><br/>
@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 22/12/2026 (y) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (z) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -5027,7 +5027,7 @@ function renderEias(){
     const rows = ENGAGES.filter(e=>e.type!=="membre_equipe").map(e=>`
       <tr class="clickable" data-id="${e.id}">
         <td><b>${e.nom}</b></td><td>${e.type==="equipe"?"Équipe":"Individuel"}</td>
-        <td>${e.eiasEnCours ? '<span class="badge warn">Analyse en cours non validée</span>' : '<span class="muted-small">—</span>'}</td>
+        <td>${e.eiasEnCours ? (e.eiasEnCours.draft && e.eiasEnCours.draft.complementDemandeLe ? '<span class="badge warn">En attente de l\'engagé (complément demandé le ' + escapeHtml(e.eiasEnCours.draft.complementDemandeLe) + ')</span>' : '<span class="badge warn">Analyse en cours non validée</span>') : '<span class="muted-small">—</span>'}</td>
         <td><a class="linklike">Analyser un EIAS →</a></td>
       </tr>`).join("");
     return `
@@ -5078,21 +5078,36 @@ function renderEias(){
       <div class="section-label">Complément de l'expert (avis : félicitations et validation — ou invitation à progresser)</div>
       <textarea rows="3" id="f_avisExpert" placeholder="Ex. : Analyse validée. Bravo pour … ; pour progresser, … — ou : Analyse à compléter : merci de … Ce complément figure dans le compte-rendu, le résumé SIAM et le mail à l'engagé." ${STATE.eiasValidated?"disabled":""}>${escapeHtml(cr.avisExpert||"")}</textarea>
       ${(cr.avisExpertValidation || cr.avisExpertComplement) ? `<div style="margin:6px 0 8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <span class="muted-small">L'IA a préparé deux avis ; vous choisissez :</span>
-        <button class="btn small ${cr.decisionExpert==="Analyse validée" ? "" : "secondary"}" data-avis="valider" ${STATE.eiasValidated?"disabled":""}>✓ Valider</button>
-        <button class="btn small ${cr.decisionExpert==="Analyse à compléter" ? "" : "secondary"}" data-avis="complement" ${STATE.eiasValidated?"disabled":""}>✎ Demander un complément</button>
+        <span class="muted-small">L'IA a préparé deux textes d'avis ; ces boutons choisissent seulement le texte affiché ci-dessus (rien n'est envoyé, rien n'est validé) :</span>
+        <button class="btn small ${cr.decisionExpert==="Analyse validée" ? "" : "secondary"}" data-avis="valider" ${STATE.eiasValidated?"disabled":""}>Avis : analyse à valider</button>
+        <button class="btn small ${cr.decisionExpert==="Analyse à compléter" ? "" : "secondary"}" data-avis="complement" ${STATE.eiasValidated?"disabled":""}>Avis : analyse à compléter</button>
         <span class="muted-small">${STATE.eiasDraft.evaluation ? "Orientation proposée : " + escapeHtml(STATE.eiasDraft.evaluation.orientation) + " (indicative)." : ""} Le texte reste modifiable.</span>
       </div>` : ""}
       <div style="margin:8px 0 12px;">
         <button class="btn secondary small" id="askEiasComplementBtn">✉️ Demander un complément à l'engagé</button>
-        <span class="muted-small" style="margin-left:6px;">Ouvre un mail avec les points forts et les points à compléter ci-dessus ; à utiliser seulement si vous souhaitez des précisions avant de valider.</span>
+        <span class="muted-small" style="margin-left:6px;">Ouvre un mail (modifiable) avec les points forts et les points à compléter ci-dessus. L'analyse reste ici en brouillon, enregistré sur la fiche de l'engagé, non validé et non facturé : vous la reprenez à son retour.</span>
       </div>
       <div class="section-label">Corrections / précisions apportées par l'engagé (ou issues de l'échange) — à coller ici pour une nouvelle analyse</div>
       <textarea rows="4" id="f_complementExpert" placeholder="Ex. : Suite à l'échange téléphonique du … : l'engagé précise que … Ces précisions figurent en rubrique 6 du compte-rendu ; pour les intégrer à la synthèse, utilisez le bouton ci-dessous." ${STATE.eiasValidated?"disabled":""}>${escapeHtml(cr.complementExpert||"")}</textarea>
       <div style="margin:8px 0 4px;">
-        <button class="btn secondary small" id="reintegrateEiasBtn">↻ Nouvelle analyse après corrections de l'engagé (prompt pour IA)</button>
-        <span class="muted-small" style="margin-left:6px;">Copie un prompt qui demande à l'IA : la synthèse corrigée et complète (une seule cause principale, grille ALARM, exigences HAS), de nouveaux points forts / points à compléter portant sur cette dernière version, et un avis de l'expert (félicitations et validation, ou invitation à progresser). Collez ensuite sa réponse comme pour le premier prompt ; les corrections sont alors intégrées et ce champ est vidé.</span>
+        <button class="btn secondary small" id="reintegrateEiasBtn">↻ Nouvelle analyse après corrections : copier le prompt</button>
+        <span class="muted-small" style="margin-left:6px;">Le Kit n'appelle aucune IA : ce bouton <b>copie</b> un prompt (synthèse précédente + corrections), que vous collez vous-même dans l'IA de votre choix.</span>
       </div>
+      ${STATE.eiasPromptText && STATE.reintegrationEnCours ? `
+      <div style="margin-top:10px; background:#EAF1FB; border:1px solid #c9d9ee; border-radius:8px; padding:10px 12px;">
+        <div style="font-weight:700; font-size:12.8px; color:var(--navy); margin-bottom:6px;">Prompt copié — il vous reste trois gestes</div>
+        <ol class="muted-small" style="margin:0 0 8px 18px; padding:0; line-height:1.6;">
+          <li>Ouvrez votre IA (Claude, ChatGPT…), <b>collez le prompt</b> (Ctrl+V ou ⌘+V) et attendez sa réponse.</li>
+          <li>Copiez la réponse de l'IA (bouton « Copier » de son bloc de code) et <b>collez-la dans la zone ci-dessous</b>.</li>
+          <li>Cliquez « Charger la réponse » : la synthèse est remplacée par la version corrigée, un nouvel avis est proposé, les corrections sont intégrées. Vous relisez, puis vous validez.</li>
+        </ol>
+        <div style="margin-bottom:6px;"><button class="btn secondary small" id="selectPromptBtn2">Copier à nouveau le prompt</button> <span class="muted-small">(si la copie automatique a échoué ou si vous avez copié autre chose depuis)</span></div>
+        <textarea rows="5" id="pasteResponseArea2" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder='Collez ici la réponse de l’IA (JSON)…'></textarea>
+        <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn small" id="loadPasteBtn2">Charger la réponse</button>
+          <a class="linklike" id="cancelReintegrationBtn" style="align-self:center;">Annuler</a>
+        </div>
+      </div>` : ""}
     </div>`;
 
     if (STATE.eiasValidated){
@@ -5143,13 +5158,14 @@ function renderEias(){
         <button class="btn secondary" id="pasteAgainBtn" title="Utile pour comparer avec une autre IA, ou si la première réponse était décevante. La réponse collée remplace toute l'analyse ci-dessus.">📋 Coller la réponse d'une autre IA</button>
         <button class="btn" id="validateBtn">✓ Valider l'analyse</button>
       </div>
-      <div class="muted-small" style="margin-top:8px;">« Coller la réponse d'une autre IA » sert à obtenir un second avis (autre IA, ou nouvel essai si la première réponse est décevante) : la réponse collée <b>remplace</b> l'analyse ci-dessus (synthèse, critique et avis) — pour intégrer les corrections de l'engagé, utilisez plutôt « Nouvelle analyse après corrections de l'engagé ». Valider verrouille cette version (modifiable à nouveau si besoin) et fait apparaître les options d'export (SIAM, Word). Aucune donnée n'est transmise à une base commune sans cette validation explicite (cf. spécification §3.2 et §6.4).</div>
+      <div class="muted-small" style="margin-top:8px;"><b>Deux façons de « recommencer » une analyse :</b> « Coller la réponse d'une autre IA » sert à obtenir un second avis (autre IA, ou nouvel essai si la première réponse est décevante) — la réponse collée <b>remplace</b> l'analyse (synthèse, critique, avis). Pour intégrer les <b>corrections de l'engagé</b>, utilisez plutôt « Nouvelle analyse après corrections » (plus haut). <b>Valider</b> verrouille cette version (« ✎ Modifier à nouveau » la rouvre), l'archive dans le dossier de l'engagé, active l'export SIAM / Word et compte l'EIAS une seule fois. Rien n'est transmis à une base commune sans cette validation explicite (cf. spécification §3.2 et §6.4).</div>
     </div>`;
     }
   }
 
   return `
   ${testBanner}
+  ${eiasParcoursHtml()}
   <div class="card">
     <div class="card-head">
       <div><div class="card-title">Part déclarative de l'engagé (à coller depuis le SIAM)</div><div class="card-desc">7 rubriques du modèle d'analyse + 8e « autres éléments recueillis » — à coller, ou à remplir depuis des captures d'écran du SIAM (bloc ci-dessous)</div></div>
@@ -5213,6 +5229,52 @@ function renderEias(){
   </div>
   ${draftHtml}
   `;
+}
+
+// Parcours de l'analyse d'un EIAS : où en est-on, que faire ensuite, qu'est-ce qui est enregistré.
+function eiasEtape(){
+  const dr = STATE.eiasDraft;
+  if (STATE.eiasValidated) return "valide";
+  if (!dr) return "saisie";
+  const corr = ((dr.critique && dr.critique.complementExpert) || "").trim();
+  if (corr) return "corrections";
+  if (dr.complementDemandeLe) return "attente";
+  return "relecture";
+}
+function eiasParcoursHtml(){
+  const et = eiasEtape();
+  const dr = STATE.eiasDraft;
+  const cur = {saisie:1, relecture:3, attente:4, corrections:5, valide:6}[et];
+  const steps = [
+    ["1","Part déclarative","collée ou lue sur captures"],
+    ["2","Analyse par l'IA","prompt copié → votre IA → réponse collée ici"],
+    ["3","Relecture","vous corrigez les rubriques et l'avis"],
+    ["4","Décision","Valider, ou demander un complément"],
+    ["5","Retour de l'engagé","corrections collées → nouvelle analyse (retour en 3)"],
+    ["6","Validé","verrouillé, archivé, facturé une seule fois"]
+  ];
+  const chip = (n,t,sub)=>{
+    const k = Number(n);
+    const etat = k===cur ? "cur" : (k<cur ? "done" : "todo");
+    const bg = etat==="cur" ? "#1F3864" : (etat==="done" ? "#E3F1E7" : "#F1F3F6");
+    const col = etat==="cur" ? "#fff" : (etat==="done" ? "#2D6A3E" : "#5B6472");
+    return `<div style="flex:1 1 120px; min-width:120px; background:${bg}; color:${col}; border-radius:8px; padding:6px 8px; font-size:12px; line-height:1.3;"><b>${n}. ${t}</b><br/><span style="opacity:.85; font-size:11px;">${sub}</span></div>`;
+  };
+  const suite = {
+    saisie: "Remplissez la part déclarative (ou chargez un cas d'exemple), puis <b>« Copier le prompt »</b> : collez-le dans l'IA de votre choix (le Kit n'en appelle aucune), puis collez sa réponse ici.",
+    relecture: "Relisez l'analyse et l'avis. Deux issues : <b>✓ Valider l'analyse</b> (en bas), ou <b>✉️ Demander un complément à l'engagé</b> (mail) — le brouillon reste alors enregistré sur sa fiche.",
+    attente: "En attente de l'engagé" + (dr && dr.complementDemandeLe ? " (complément demandé le " + escapeHtml(dr.complementDemandeLe) + ")" : "") + ". Quand il répond, collez ses précisions dans le champ <b>« Corrections / précisions apportées par l'engagé »</b>, puis <b>« Nouvelle analyse après corrections »</b>.",
+    corrections: "Des corrections sont prêtes : cliquez <b>« ↻ Nouvelle analyse après corrections »</b> (copie un prompt), collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre.",
+    valide: "Analyse validée et verrouillée : exports SIAM / Word / mail disponibles. « ✎ Modifier à nouveau » la rouvre sans recompter ni refacturer."
+  }[et];
+  const enreg = STATE.eiasTestMode
+    ? "🧪 Mode test : rien n'est enregistré."
+    : (et==="valide" ? "✓ Archivé dans le dossier de l'engagé." : (dr || Object.values(STATE.eiasInputs||{}).some(v=>v && (""+v).trim()) ? "💾 Brouillon enregistré automatiquement sur la fiche de l'engagé (non validé, non facturé) : vous pouvez changer d'onglet ou quitter, puis reprendre ici. Il est inclus dans l'export JSON du Kit." : ""));
+  return `<div class="card" style="padding:12px 14px;">
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">${steps.map(x=>chip(x[0],x[1],x[2])).join("")}</div>
+    <div style="margin-top:8px; font-size:12.8px;"><b>Prochaine action.</b> ${suite}</div>
+    ${enreg ? `<div class="muted-small" style="margin-top:4px;">${enreg}</div>` : ""}
+  </div>`;
 }
 
 function escapeHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -5444,7 +5506,7 @@ function loadEiasWork(engageId){
 function openEiasForEngage(engageId){
   persistEiasWork();
   loadEiasWork(engageId);
-  setState({ activeTab:"eias", selectedEngageId: engageId, eiasTestMode:false });
+  setState({ activeTab:"eias", selectedEngageId: engageId, eiasTestMode:false, reintegrationEnCours:false });
 }
 // Rouvre un EIAS déjà validé et archivé pour le corriger (ex. après un échange avec l'engagé).
 // À la nouvelle validation, le dossier et la ligne de facturation existants sont mis à jour :
@@ -5461,12 +5523,12 @@ function reopenEiasDossier(e, dos){
   if (dos.versions && dos.versions.length) draft.historique = JSON.parse(JSON.stringify(dos.versions.slice(0,-1))).filter(v=>v.note!==null);
   const inputs = dos.inputs ? JSON.parse(JSON.stringify(dos.inputs)) : defaultEiasInputs();
   if (!inputs.titre) inputs.titre = (dos.synthese && dos.synthese.titre) || dos.titre || "";
-  setState({ activeTab:"eias", selectedEngageId:e.id, eiasTestMode:false, eiasInputs:inputs, eiasDraft:draft, eiasValidated:false, eiasError:"" });
+  setState({ activeTab:"eias", selectedEngageId:e.id, eiasTestMode:false, eiasInputs:inputs, eiasDraft:draft, eiasValidated:false, eiasError:"", reintegrationEnCours:false });
   toast("Analyse rouverte : modifiez, puis « ✓ Valider l'analyse » (l'EIAS n'est ni recompté ni refacturé).");
 }
 function openEiasTestMode(){
   persistEiasWork();
-  setState({ activeTab:"eias", selectedEngageId:null, eiasTestMode:true, eiasInputs: defaultEiasInputs(), eiasDraft:null, eiasValidated:false, eiasError:"" });
+  setState({ activeTab:"eias", selectedEngageId:null, eiasTestMode:true, eiasInputs: defaultEiasInputs(), eiasDraft:null, eiasValidated:false, eiasError:"", reintegrationEnCours:false });
 }
 function closeEiasSession(){
   persistEiasWork();
@@ -6131,9 +6193,9 @@ function attachEiasEvents(){
     }
     { const au = autresDepuisInputs(STATE.eiasInputs); if (autresLignes(au).length) d.autres = au; }
     const full = joinEiasPrompt(buildEiasReintegrationPrompt(d, corrections, notePrecedenteEias()));
-    copyTextRobust(full).then(ok=>{ toast(ok ? "Prompt de nouvelle analyse copié — collez-le dans votre IA, puis collez sa réponse dans la zone « Coller une réponse IA » en haut de page." : "Copie automatique indisponible — utilisez « Sélectionner tout » dans la zone en haut de page, puis Ctrl+C (PC) ou ⌘+C (Mac).", 9000); });
-    setState({ showEiasPaste:true, eiasPromptText: full });
-    setTimeout(()=>{ const a = document.getElementById("pasteResponseArea"); if (a && a.scrollIntoView) a.scrollIntoView({behavior:"smooth", block:"center"}); }, 150);
+    copyTextRobust(full).then(ok=>{ toast(ok ? "Prompt copié — collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre sous le bouton." : "Copie automatique indisponible — utilisez « Copier à nouveau le prompt » sous le bouton, puis collez dans votre IA.", 9000); });
+    setState({ eiasPromptText: full, reintegrationEnCours:true });
+    setTimeout(()=>{ const a = document.getElementById("pasteResponseArea2"); if (a && a.scrollIntoView) a.scrollIntoView({behavior:"smooth", block:"center"}); }, 150);
   };
 
   const copyPromptBtn = document.getElementById("copyPromptBtn");
@@ -6186,21 +6248,29 @@ function attachEiasEvents(){
     };
   });
 
-  const loadPasteBtn = document.getElementById("loadPasteBtn");
-  if (loadPasteBtn) loadPasteBtn.onclick = ()=>{
-    const raw = document.getElementById("pasteResponseArea").value || "";
+  const chargerReponseIa = (taId)=>{
+    const raw = (document.getElementById(taId) || {}).value || "";
     if (!raw.trim()){ toast("Collez d'abord la réponse de l'IA dans la zone de texte."); return; }
     try{
       const parsed = carryRecordMarkers(STATE.eiasDraft, parseEiasResponse(raw));
       const cur = STATE.eiasDraft && STATE.eiasDraft.synthese;
       if (cur && (cur.description || cur.causesProfondes || cur.axes) && !window.confirm("Cette réponse va REMPLACER l'analyse actuelle (synthèse, points forts / à compléter, avis de l'expert), y compris vos modifications manuelles.\n\nContinuer ?")) return;
-      setState({ eiasDraft: parsed, eiasError:"", showEiasPaste:false, eiasValidated:false });
+      if (parsed && !parsed.complementDemandeLe) delete parsed.complementDemandeLe;
+      setState({ eiasDraft: parsed, eiasError:"", showEiasPaste:false, eiasValidated:false, reintegrationEnCours:false });
       const w = (parseEiasResponse.lastWarnings||[]);
       toast("Réponse chargée" + (w.length ? " (attention : " + w.join(" ; ") + ")" : "") + " — vous pouvez maintenant relire et valider.", w.length ? 9000 : undefined);
     }catch(err){
       toast("Lecture impossible (" + err.message + "). Astuce : copiez la réponse de l'IA depuis le bouton « Copier » de son bloc de code, ou essayez « Charger comme texte brut ».", 12000);
     }
   };
+  const loadPasteBtn = document.getElementById("loadPasteBtn");
+  if (loadPasteBtn) loadPasteBtn.onclick = ()=> chargerReponseIa("pasteResponseArea");
+  const loadPasteBtn2 = document.getElementById("loadPasteBtn2");
+  if (loadPasteBtn2) loadPasteBtn2.onclick = ()=> chargerReponseIa("pasteResponseArea2");
+  const selectPromptBtn2 = document.getElementById("selectPromptBtn2");
+  if (selectPromptBtn2) selectPromptBtn2.onclick = ()=>{ copyTextRobust(STATE.eiasPromptText || "").then(ok=> toast(ok ? "Prompt copié dans le presse-papiers." : "Copie automatique indisponible — utilisez la zone « Prompt à copier » en haut de page.", ok ? undefined : 8000)); };
+  const cancelReintegrationBtn = document.getElementById("cancelReintegrationBtn");
+  if (cancelReintegrationBtn) cancelReintegrationBtn.onclick = ()=> setState({ reintegrationEnCours:false });
 
   const loadPasteTextBtn = document.getElementById("loadPasteTextBtn");
   if (loadPasteTextBtn) loadPasteTextBtn.onclick = ()=>{
@@ -6441,7 +6511,12 @@ function attachEiasEvents(){
     });
     if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
     window.open(buildMailUrl(resolveMailRecipient(e), c.subject, c.body), "_blank");
-    toast("Mail de demande de complément ouvert dans votre messagerie (modifiable avant envoi).");
+    if (STATE.eiasDraft && !STATE.eiasValidated){
+      STATE.eiasDraft.complementDemandeLe = TODAY.toISOString().slice(0,10);
+      persistEiasWork();
+      setState({});
+    }
+    toast("Mail de demande de complément ouvert dans votre messagerie (modifiable avant envoi). L'analyse reste enregistrée en brouillon sur la fiche de l'engagé.", 8000);
   };
 
   const unlockEiasBtn = document.getElementById("unlockEiasBtn");
