@@ -1150,7 +1150,7 @@ function renderApp(){
         </div>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (z) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (z3) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1928,6 +1928,8 @@ function renderEngageDetail(){
           ${cr2.pointsAmeliorer?`<div class="muted-small" style="margin-top:4px; white-space:pre-wrap;"><b>Points à compléter :</b> ${escapeHtml(cr2.pointsAmeliorer)}</div>`:""}
           ${expertNote(cr2)?`<div class="muted-small" style="margin-top:4px; white-space:pre-wrap;"><b>Complément de l'expert :</b> ${escapeHtml(expertNote(cr2))}</div>`:""}
           ` : ""}
+          ${(()=>{ const enCours = (STATE.eiasDraft && STATE.eiasDraft._dossierId===dos.id && !STATE.eiasValidated) || (e.eiasEnCours && e.eiasEnCours.draft && e.eiasEnCours.draft._dossierId===dos.id);
+            return enCours ? `<div class="badge warn" style="display:block; white-space:normal; margin-top:10px; padding:8px 10px;">⚠️ Une version modifiée de cet EIAS est en cours (non validée) : le Word et le mail ci-dessous reprennent la <b>dernière version validée</b>. Rouvrez l'analyse (Analyse EIAS), puis « ✓ Valider l'analyse » pour que la nouvelle version remplace celle-ci.</div>` : ""; })()}
           <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn small" data-reopen-eias="${dos.id}" data-engage="${e.id}">✎ Rouvrir pour modifier</button>
             <button class="btn secondary small" data-redownload-eias="${dos.id}" data-engage="${e.id}">⬇️ Réexporter en Word</button>
@@ -3774,37 +3776,65 @@ function capCumul(ancien, nouveau){
 function appliquerCaptureBilan(e, year, r, mode){
   mode = mode === "remplacer" ? "remplacer" : "ajouter";
   const statuts = getBilanStatuts(e, year), contenus = getBilanContenus(e, year);
-  let nbStat = 0, nbCont = 0;
+  let nbStat = 0, nbCont = 0; const cles = {};
   r.trouvees.forEach(t=>{
     const cible = CAP_STATUT[t.statut];
-    if (cible && statuts[t.key] !== cible){ statuts[t.key] = cible; nbStat++; }
+    if (cible && statuts[t.key] !== cible){ statuts[t.key] = cible; nbStat++; (cles[t.key] = cles[t.key] || {}).stat = true; }
     if (t.contenu){
       if (!contenus[t.key]) contenus[t.key] = { texte:"", simplifie:"" };
       const nouveauTexte = mode === "ajouter" ? capCumul(contenus[t.key].texte, t.contenu) : t.contenu;
-      if (contenus[t.key].texte !== nouveauTexte){ contenus[t.key].texte = nouveauTexte; contenus[t.key].simplifie = ""; nbCont++; }
+      if (contenus[t.key].texte !== nouveauTexte){ contenus[t.key].texte = nouveauTexte; contenus[t.key].simplifie = ""; nbCont++; (cles[t.key] = cles[t.key] || {}).cont = true; }
       if (!cible && statuts[t.key] === "obligatoire") { /* activité obligatoire non déclarée : statut inchangé */ }
     }
   });
   if (r.resume) setBilanResumeEngage(e, year, mode === "ajouter" ? capCumul(getBilanResumeEngage(e, year), r.resume) : r.resume);
-  return { nbStat, nbCont };
+  return { nbStat, nbCont, cles };
 }
 function captureBilanCardHtml(){
   return `
     <details class="card" ${STATE.captureBilanOuvert?"open":""} style="background:#F7FAFD; border-color:#2E75B6;">
-      <summary class="section-label" style="cursor:pointer;">1 bis · 📷 Remplir depuis des captures d'écran du SIAM</summary>
+      <summary class="section-label" style="cursor:pointer;">1b · 📷 Remplir depuis des captures d'écran du SIAM</summary>
       <ol class="muted-small" style="line-height:1.55; margin:6px 0 6px 18px; padding:0;">
-        <li>Dans le SIAM, faites une capture de chaque onglet du bilan (Sécurité des patients, Pratiques professionnelles, Travail en équipe, Santé du professionnel, Relation patient), <b>toutes les pages</b> s'il y en a plusieurs, et du champ « Bilan d'activité ». Masquez ce qui identifie.</li>
-        <li>Cliquez sur « Copier la consigne », collez-la dans votre IA <b>en joignant les captures</b>.</li>
-        <li>Collez ci-dessous le JSON renvoyé et cliquez sur « Remplir le bilan » : les statuts, les contenus SIAM et le résumé de l'année sont renseignés. Relisez, puis décidez vous-même (« à améliorer », appréciation).</li>
+        <li style="margin-bottom:8px;">Dans le SIAM, faites une capture de chaque onglet du bilan (Sécurité des patients, Pratiques professionnelles, Travail en équipe, Santé du professionnel, Relation patient), <b>toutes les pages</b> s'il y en a plusieurs, et du champ « Bilan d'activité ». Masquez ce qui identifie.</li>
+        <li style="margin-bottom:8px;">Cliquez sur « Copier la consigne », puis collez-la dans votre IA <b>en joignant les captures</b>.
+          <div style="margin-top:6px;"><button class="btn secondary small" id="copyCapBilanPromptBtn">Copier la consigne d'extraction</button></div></li>
+        <li>Collez ci-dessous le JSON renvoyé par l'IA et cliquez sur « Remplir le bilan » : les statuts, les contenus SIAM et le résumé de l'année sont renseignés ; les activités concernées s'ouvrent d'elles-mêmes, en orange (« NOUVEAU »), au milieu de celles déjà renseignées, en vert. Relisez, puis décidez vous-même (« à améliorer », appréciation).
+          <div class="muted-small" style="margin-top:8px; line-height:1.5;"><b>Si des contenus sont déjà enregistrés pour ces activités :</b><br/>
+            <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="ajouter" ${STATE.captureBilanMode==="remplacer"?"":"checked"} /> <b>Ajouter à la suite</b> — conserve ce qui est déjà noté (années précédentes, 4 ans maximum au SIAM) et y rattache la nouvelle lecture ; un texte déjà présent n'est pas dupliqué.</label><br/>
+            <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="remplacer" ${STATE.captureBilanMode==="remplacer"?"checked":""} /> <b>Remplacer</b> — écrase le contenu existant (à choisir si la capture reprend déjà tout l'historique de l'activité, ou pour corriger).</label></div>
+          <textarea rows="4" id="captureBilanTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureBilanTxt||"")}</textarea>
+          <div style="margin-top:6px;"><button class="btn small" id="applyCapBilanBtn">Remplir le bilan</button></div>
+          ${STATE.captureBilanMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureBilanMsg)}</div>` : ""}
+        </li>
       </ol>
-      <div><button class="btn secondary small" id="copyCapBilanPromptBtn">Copier la consigne d'extraction</button></div>
-      <div class="muted-small" style="margin-top:8px; line-height:1.5;"><b>Si des contenus sont déjà enregistrés pour ces activités :</b><br/>
-        <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="ajouter" ${STATE.captureBilanMode==="remplacer"?"":"checked"} /> <b>Ajouter à la suite</b> — conserve ce qui est déjà noté (années précédentes, 4 ans maximum au SIAM) et y rattache la nouvelle lecture ; un texte déjà présent n'est pas dupliqué.</label><br/>
-        <label style="cursor:pointer;"><input type="radio" name="capBilanMode" value="remplacer" ${STATE.captureBilanMode==="remplacer"?"checked":""} /> <b>Remplacer</b> — écrase le contenu existant (à choisir si la capture reprend déjà tout l'historique de l'activité, ou pour corriger).</label></div>
-      <textarea rows="4" id="captureBilanTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureBilanTxt||"")}</textarea>
-      <div style="margin-top:6px;"><button class="btn small" id="applyCapBilanBtn">Remplir le bilan</button></div>
-      ${STATE.captureBilanMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureBilanMsg)}</div>` : ""}
     </details>`;
+}
+
+// Nouveautés récupérées (captures, CFAR Pass) : repérées « NOUVEAU » et ouvertes d'office.
+function bilanScope(e, year){ return e.id + "|" + year; }
+function bilanNouveauxPatch(e, parAnnee){
+  const nv = Object.assign({}, STATE.bilanNouveaux || {}), ouv = Object.assign({}, STATE.activitesOuvertes || {});
+  Object.keys(parAnnee).forEach(y=>{
+    const sc = bilanScope(e, y), m = parAnnee[y];
+    nv[sc] = Object.assign({}, nv[sc] || {}); ouv[sc] = Object.assign({}, ouv[sc] || {});
+    Object.keys(m).forEach(k=>{ nv[sc][k] = true; if (m[k].cont) ouv[sc][k] = true; });
+  });
+  return { bilanNouveaux: nv, activitesOuvertes: ouv };
+}
+
+function nouveautesBarHtml(e, year){
+  const sc = bilanScope(e, year);
+  const nv = Object.keys((STATE.bilanNouveaux||{})[sc] || {});
+  const legende = `<div class="muted-small" style="margin-bottom:8px; line-height:1.9;"><b>Vue d'ensemble :</b>
+    <span style="border-left:4px solid #2F7D5A; background:#EAF6EE; padding:2px 8px; margin:0 4px;">déjà renseigné (années précédentes ou saisie antérieure)</span>
+    <span style="border-left:4px solid #C2610C; background:#FFF4E5; padding:2px 8px; margin:0 4px;">nouveau (dernière récupération)</span>
+    <span style="border-left:4px solid #B33A3A; padding:2px 8px; margin:0 4px;">à améliorer</span>
+    <span style="display:inline-flex; gap:10px; margin-left:8px;"><a class="linklike" id="bilanRefermerToutBtn">Tout refermer</a><a class="linklike" id="bilanRouvrirToutBtn">Tout rouvrir</a></span></div>`;
+  if (!nv.length) return legende;
+  return legende + `<div class="badge" style="display:block; white-space:normal; margin-bottom:10px; padding:8px 12px; background:#FFF4E5; border:1px solid #C2610C; color:#8A4408; font-size:12.5px;">
+    <b>${nv.length} activité(s) mise(s) à jour par la dernière récupération</b> (en orange, « NOUVEAU »). Relisez-les : la retranscription peut comporter des erreurs.
+    <span style="display:inline-flex; gap:10px; margin-left:8px; flex-wrap:wrap;"><a class="linklike" id="bilanRouvrirNouveautesBtn">Rouvrir les nouveautés</a><a class="linklike" id="bilanMarquerLuesBtn">✓ Marquer comme relues</a></span>
+  </div>`;
 }
 
 function renderBilan(){
@@ -3855,9 +3885,14 @@ function renderBilan(){
       const ante = antecedentsActivite(e, year, key);
       const anteBlock = ante.length ? `<div style="font-style:italic; color:#5B4B8A; font-size:11.8px; margin-top:4px;">↳ Antériorité : ${ante.map(x=>escapeHtml(x.label)+" ("+(x.statut==="realise"?"réalisé":"en cours")+")").join(" · ")}${ante.some(x=>x.contenu) ? `<br/>${ante.filter(x=>x.contenu).map(x=>escapeHtml(x.label)+" : "+escapeHtml(x.contenu)).join("<br/>")}` : ""}</div>` : "";
       const c = contenus[key] || { texte:"", simplifie:"" };
-      const isOpen = STATE.openActiviteDetail === key;
+      const scope = bilanScope(e, year);
+      const estNouveau = !!((STATE.bilanNouveaux||{})[scope] || {})[key];
+      const choix = ((STATE.activitesOuvertes||{})[scope] || {})[key];
+      const dejaRenseigne = !!(c.texte && c.texte.trim());
+      const isOpen = choix === undefined ? dejaRenseigne : !!choix;
+      const coul = estNouveau ? { c:"#C2610C", bg:"#FFF4E5" } : (dejaRenseigne ? { c:"#2F7D5A", bg:"#EAF6EE" } : null);
       const detail = isOpen ? `
-        <div class="activite-detail">
+        <div class="activite-detail"${coul ? ` style="border-left:3px solid ${coul.c}; background:${coul.bg};"` : ""}>
           <div class="muted-small" style="margin-bottom:6px;">Coller ici le contenu renseigné dans le SIAM pour cette activité.</div>
           <textarea rows="3" data-contenu="${key}" placeholder="Contenu collé depuis le SIAM…">${escapeHtml(c.texte)}</textarea>
           ${c.simplifie ? `<div class="simplify-preview"><b>Résumé retenu pour la synthèse :</b> ${escapeHtml(c.simplifie)}</div>` : ""}
@@ -3872,8 +3907,8 @@ function renderBilan(){
           <textarea rows="2" data-justif="${key}" placeholder="Ex. : formuler un axe d'amélioration plus concret, joindre le compte-rendu de RMM, préciser le nombre de réunions...">${escapeHtml((justifs&&justifs[key])||"")}</textarea>
         </div>` : "";
       return `
-      <div class="activite-row"${aAmeliorer[key] ? ' style="border-left:3px solid #B33A3A; padding-left:8px;"' : (ante.length ? ' style="border-left:3px solid #8B7BC8; padding-left:8px;"' : "")}>
-        <div class="txt">${a.nom}${a.obligatoire?'<span class="obl-tag">OBLIGATOIRE</span>':''}${aAmeliorer[key]?'<span class="obl-tag" style="background:#B33A3A;">À AMÉLIORER</span>':''}${ante.length?'<span class="obl-tag" style="background:#5B4B8A;">ANTÉRIORITÉ</span>':''}${anteBlock}</div>
+      <div class="activite-row"${aAmeliorer[key] ? ' style="border-left:3px solid #B33A3A; padding-left:8px;"' : (estNouveau ? ' style="border-left:3px solid #C2610C; padding-left:8px; background:#FFF4E5;"' : (dejaRenseigne ? ' style="border-left:3px solid #2F7D5A; padding-left:8px; background:#F3FAF5;"' : (ante.length ? ' style="border-left:3px solid #8B7BC8; padding-left:8px;"' : "")))}>
+        <div class="txt">${a.nom}${a.obligatoire?'<span class="obl-tag">OBLIGATOIRE</span>':''}${aAmeliorer[key]?'<span class="obl-tag" style="background:#B33A3A;">À AMÉLIORER</span>':''}${ante.length?'<span class="obl-tag" style="background:#5B4B8A;">ANTÉRIORITÉ</span>':''}${estNouveau?'<span class="obl-tag" style="background:#C2610C;">NOUVEAU</span>':(dejaRenseigne?'<span class="obl-tag" style="background:#2F7D5A;">DÉJÀ RENSEIGNÉ</span>':'')}${anteBlock}</div>
         <div style="display:flex; align-items:center; gap:10px;">
           <label class="muted-small" style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="Signaler que ce qui a été déclaré pour cette activité doit être repris ou précisé — un champ apparaît ci-dessous pour indiquer quoi ; sera repris dans le message et le retour envoyés à l'engagé, sous « Activités à revoir »">
             <input type="checkbox" data-toimprove="${key}" ${aAmeliorer[key]?"checked":""} /> à améliorer
@@ -3881,7 +3916,7 @@ function renderBilan(){
           <label class="muted-small" style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="Proposer cette activité comme piste de travail pour l'année prochaine (avec les attendus/mots-clés/liens du didacticiel) — distinct de « à améliorer », qui porte sur ce qui a déjà été déclaré cette année">
             <input type="checkbox" data-annotate="${key}" ${annotations[key]?"checked":""} /> à travailler l'an prochain
           </label>
-          <a class="linklike" data-toggle-detail="${key}" style="font-size:11.5px;">${isOpen?"▾":"▸"} Contenu SIAM${c.texte?" ✓":""}</a>
+          <a class="linklike" data-toggle-detail="${key}" data-open="${isOpen?1:0}" style="font-size:11.5px;">${isOpen?"▾":"▸"} Contenu SIAM${c.texte?" ✓":""}</a>
           ${(()=>{
             // Les activités obligatoires admettent "à remplir", "en cours" et "réalisé" — mais
             // pas "non retenue", qui n'a pas de sens pour un pré-requis HAS (on ne peut pas
@@ -3907,7 +3942,7 @@ function renderBilan(){
     const pct = totalCount ? Math.round((doneCount/totalCount)*100) : 0;
     const barColor = pct>=100 ? "#2F7D5A" : pct>=50 ? "#9A6400" : "#B33A3A";
     return `<div class="pilier-block">
-      <div class="pilier-header"><div class="name">${p.nom}</div><div class="req">${p.req}</div></div>
+      <div class="pilier-header" style="background:${(PILIER_COLORS[p.id]||{}).bg||'#f7f9fc'}; border-left:5px solid ${(PILIER_COLORS[p.id]||{}).text||'var(--navy)'};"><div class="name" style="color:${(PILIER_COLORS[p.id]||{}).text||'var(--navy)'}; font-size:15px;">${p.nom}</div><div class="req" style="color:${(PILIER_COLORS[p.id]||{}).text||'var(--muted)'};">${p.req}</div></div>
       <div style="padding:8px 14px 0;">
         <div style="display:flex; justify-content:space-between; font-size:11px; color:#667085; margin-bottom:3px;"><span>${doneCount}/${totalCount} activité(s)</span><span>${pct}%</span></div>
         <div style="background:#EEF0F2; border-radius:6px; height:7px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${barColor}; border-radius:6px; transition:width .3s;"></div></div>
@@ -3934,13 +3969,16 @@ function renderBilan(){
       </div>`;
     })()}
 
-    <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px;">
-      <b>Parcours du bilan :</b> <b>1</b> récupérer ce que l'engagé a rempli (espace engagé ou CFAR Pass) → <b>2</b> vous décidez le statut de chaque activité, rédigez votre appréciation et générez la synthèse (avec ou sans IA), que vous pouvez retoucher → <b>3</b> enregistrer sans valider, demander un complément → <b>4</b> valider (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici) → <b>5</b> archiver (N° de bilan SIAM obligatoire) et envoyer à l'engagé.
+    <div class="badge" style="display:block; white-space:normal; margin-bottom:12px; padding:8px 12px; background:#EEF3FB; border:1px solid #C7D6EC; color:#33475B; font-size:12.5px; line-height:1.6;">
+      <b>Parcours du bilan :</b><br/>
+      <b>1 · Renseigner</b> — trois entrées, qui peuvent se combiner : <b>1a</b> CFAR Pass ou espace engagé (importer ce que l'engagé a rempli) · <b>1b</b> captures d'écran du SIAM lues par votre IA · <b>1c</b> coller à la main le contenu SIAM, activité par activité. Les activités déjà renseignées s'ouvrent en <b style="color:#2F7D5A;">vert</b>, celles qui viennent d'être récupérées en <b style="color:#C2610C;">orange</b> (« NOUVEAU »), pour une vue d'ensemble.<br/>
+      → <b>2 · Relire et décider</b> : <b>2a</b> le statut de chaque activité et ses contenus, <b>2b</b> votre appréciation, puis la synthèse (avec ou sans IA), que vous pouvez retoucher<br/>
+      → <b>3 · Enregistrer</b> sans valider, ou demander un complément<br/>
+      → <b>4 · Valider</b> (le bilan n'est alors plus modifiable ; la synthèse courte pour le SIAM et le Word complet n'apparaissent qu'ici)<br/>
+      → <b>5 · Archiver</b> (N° de bilan SIAM obligatoire) et envoyer à l'engagé
     </div>
-    <div class="muted-small" style="margin:0 0 8px; line-height:1.5;"><b>Trois façons de renseigner le bilan :</b> ① <b>coller à la main</b> le contenu SIAM activité par activité (cases ci-dessous) · ② <b>captures d'écran</b> du SIAM lues par votre IA (bloc « 1 bis ») · ③ <b>CFAR Pass</b> : importer la réponse de l'engagé (bloc « 1 »). Elles peuvent se combiner : vous relisez et décidez toujours.</div>
-    ${captureBilanCardHtml()}
     <details class="card" style="background:#F2FBF9; border-color:#0E7C6E;" ${(STATE.showImportEngage || (!getBilanResumeEngage(e, year) && !Object.keys(e.themesEngage||{}).length)) ? "open" : ""}>
-      <summary class="section-label" style="cursor:pointer;">1 · 📬 Faire remplir par l'engagé / récupérer ses éléments</summary>
+      <summary class="section-label" style="cursor:pointer;">1a · 📬 CFAR Pass ou espace engagé : faire remplir par l'engagé, puis récupérer ses éléments</summary>
       <div class="muted-small" style="margin-bottom:8px;">L'engagé (ou le référent d'équipe) peut compléter lui-même ses activités, à l'aide du didacticiel, dans un fichier séparé qu'il vous renvoie — ce n'est alors plus vous qui recopiez depuis le SIAM. Si l'engagé n'utilise pas cet outil, rien ne change : continuez de coller vous-même depuis le SIAM comme aujourd'hui.</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn secondary small" id="genEspaceEngageBtn">📤 Générer l'espace engagé (à lui envoyer)</button>
@@ -3956,8 +3994,11 @@ function renderBilan(){
         <div id="importEngageMsg" class="muted-small" style="margin-top:8px;"></div>
       </div>` : ""}
     </details>
+    ${captureBilanCardHtml()}
 
-    <div class="section-label" style="margin-top:6px;">2 · Statut de chaque activité — ${PILIERS.length} piliers</div>
+    <div class="section-label" style="margin-top:6px;">2a · Relire et décider : statut de chaque activité — ${PILIERS.length} piliers</div>
+    <div class="muted-small" style="margin-bottom:6px;"><b>1c · À la main :</b> dans une activité, dépliez « Contenu SIAM » et collez le texte du SIAM. Les activités déjà renseignées sont dépliées en vert, celles que 1a ou 1b viennent de mettre à jour en orange.</div>
+    ${nouveautesBarHtml(e, year)}
     ${pilierBlocks}
 
     <div class="grid2" style="margin-top:20px;">
@@ -3987,7 +4028,7 @@ function renderBilan(){
 
     ${themesEngageBlock(e)}
 
-    <div class="section-label" style="margin-top:16px;">2 · Appréciation libre de l'expert, puis synthèse</div>
+    <div class="section-label" style="margin-top:16px;">2b · Appréciation libre de l'expert, puis synthèse</div>
     <textarea rows="3" id="bilanAppreciationInput" placeholder="Votre appréciation personnelle sur l'année écoulée, à intégrer dans une synthèse fluide et agréable à lire…">${escapeHtml(getBilanAppreciation(e, year))}</textarea>
     <div class="muted-small" style="margin:4px 0 0;">Deux cases distinctes sur chaque activité : « à améliorer » signale que ce qui a été déclaré cette année doit être repris — un champ apparaît alors pour préciser quoi ; « à travailler l'an prochain » propose plutôt une piste pour l'année suivante, avec les attendus/mots-clés/liens du didacticiel. Les deux sont reprises séparément dans le message et le retour envoyés à l'engagé.</div>
 
@@ -4399,7 +4440,7 @@ function attachBilanEvents(){
     if (r.nonVisible.length) L.push("Non visibles sur les captures : " + r.nonVisible.join(", "));
     if (hits.length) L.push("⚠ Éléments pouvant identifier détectés : " + hits.join(", ") + " — à retirer.");
     L.push("Relisez : la retranscription par l'IA peut comporter des erreurs, et les activités « à réaliser » du SIAM n'ont pas été modifiées.");
-    setState({ captureBilanOuvert:false, captureBilanTxt:"", captureBilanMsg:L.join("\n") });
+    setState(Object.assign({ captureBilanOuvert:false, captureBilanTxt:"", captureBilanMsg:L.join("\n") }, bilanNouveauxPatch(e, { [year]: res.cles })));
   };
 
   const resumeEngageInput = document.getElementById("bilanResumeEngageInput");
@@ -4710,6 +4751,7 @@ ${facts.resumeEngage}` : ""}`;
         });
         let remplacer = true;
         if (conflits > 0) remplacer = window.confirm(conflits + " activité(s) ont déjà un texte saisi de votre côté, différent de celui de l'engagé.\n\nOK : les remplacer par le texte de l'engagé.\nAnnuler : ne remplir que les activités encore vides (vos textes sont conservés).");
+        const majParAnnee = {};
         Object.keys(reps).forEach(yearKey=>{
           const y = parseInt(yearKey.slice(1));
           const statuts = getBilanStatuts(e, y);
@@ -4719,8 +4761,9 @@ ${facts.resumeEngage}` : ""}`;
             if (!rep || (!rep.texte && !rep.realise)) return;
             if (!contenus[key]) contenus[key] = { texte:"", simplifie:"" };
             const cur = (contenus[key].texte||"").trim();
-            if (rep.texte && (remplacer || !cur)) contenus[key].texte = rep.texte;
-            if (rep.realise && statuts[key] === "obligatoire") statuts[key] = "realise";
+            const mk = (majParAnnee[y] = majParAnnee[y] || {});
+            if (rep.texte && (remplacer || !cur)){ if (contenus[key].texte !== rep.texte) (mk[key] = mk[key] || {}).cont = true; contenus[key].texte = rep.texte; }
+            if (rep.realise && statuts[key] === "obligatoire"){ statuts[key] = "realise"; (mk[key] = mk[key] || {}).stat = true; }
             nbMaj++;
           });
         });
@@ -4738,8 +4781,8 @@ ${facts.resumeEngage}` : ""}`;
           e.themesEngage = e.themesEngage || {};
           Object.keys(payload.themes).forEach(id => { const t = payload.themes[id]; if (t && t.t) e.themesEngage[String(id).slice(0,60)] = { t:String(t.t).slice(0,120), etoiles:Math.min(3,Math.max(0,parseInt(t.etoiles)||0)), n1:t.n1||null, n2:t.n2||null, n3:t.n3||null }; });
         }
-        setState({ showImportEngage:false });
-        toast("Réponse de " + payload.engageNom + " chargée (" + nbMaj + " activité(s) mise(s) à jour) — relisez avant de régénérer la synthèse.");
+        setState(Object.assign({ showImportEngage:false }, bilanNouveauxPatch(e, majParAnnee)));
+        toast("Réponse de " + payload.engageNom + " chargée (" + nbMaj + " activité(s) mise(s) à jour, ouvertes en orange, « NOUVEAU », ci-dessous) — relisez avant de régénérer la synthèse.");
       }catch(err){
         msg.textContent = "Lecture impossible (code incorrect, ou fichier non reconnu) : " + err.message;
       }
@@ -4971,40 +5014,68 @@ ${facts.resumeEngage}` : ""}`;
   };
 
 
+  const persistContenusOuverts = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (!e) return;
+    const contenus = getBilanContenus(e, STATE.bilanYear || 0);
+    document.querySelectorAll("textarea[data-contenu]").forEach(t=>{
+      const k = t.getAttribute("data-contenu");
+      if (!contenus[k]) contenus[k] = { texte:"", simplifie:"" };
+      contenus[k].texte = t.value;
+    });
+  };
+  const majOuvertes = (fn)=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (!e) return;
+    persistContenusOuverts();
+    const sc = bilanScope(e, STATE.bilanYear || 0);
+    const ouv = Object.assign({}, STATE.activitesOuvertes || {}); ouv[sc] = Object.assign({}, ouv[sc] || {});
+    fn(ouv[sc], sc);
+    setState({ activitesOuvertes: ouv });
+  };
   document.querySelectorAll("[data-toggle-detail]").forEach(el=>{
     el.onclick = ()=>{
       const key = el.getAttribute("data-toggle-detail");
-      // persist any open textarea before switching
-      const openTextarea = document.querySelector("textarea[data-contenu]");
-      if (openTextarea){
-        const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
-        const contenus = getBilanContenus(e, STATE.bilanYear || 0);
-        const k = openTextarea.getAttribute("data-contenu");
-        if (!contenus[k]) contenus[k] = { texte:"", simplifie:"" };
-        contenus[k].texte = openTextarea.value;
-      }
-      setState({ openActiviteDetail: STATE.openActiviteDetail===key ? null : key });
+      const etaitOuvert = el.getAttribute("data-open") === "1";
+      majOuvertes(o=>{ o[key] = !etaitOuvert; });
     };
   });
-  const contenuTextarea = document.querySelector("textarea[data-contenu]");
-  if (contenuTextarea) contenuTextarea.onblur = ()=>{
-    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
-    const year = STATE.bilanYear || 0;
-    const contenus = getBilanContenus(e, year);
-    const k = contenuTextarea.getAttribute("data-contenu");
-    if (!contenus[k]) contenus[k] = { texte:"", simplifie:"" };
-    contenus[k].texte = contenuTextarea.value;
-    // Remplir le contenu d'une activité signifie qu'elle a été traitée : si son statut est
-    // resté sur la valeur par défaut ("à remplir obligatoirement"), on le fait automatiquement
-    // basculer à "Réalisé" — sans quoi le contenu saisi est invisible pour la synthèse, qui ne
-    // reprend que les activités marquées réalisées ou en cours.
-    const statuts = getBilanStatuts(e, year);
-    if (contenuTextarea.value.trim() && statuts[k] === "obligatoire"){
-      statuts[k] = "realise";
-      toast("Statut de l'activité passé à « Réalisé » (contenu renseigné).");
-      render();
-    }
+  const refermerBtn = document.getElementById("bilanRefermerToutBtn");
+  const toutesCles = ()=> PILIERS.reduce((acc,p)=> acc.concat(p.activites.map((a,ai)=>p.id+"_"+ai)), []);
+  if (refermerBtn) refermerBtn.onclick = ()=> majOuvertes(o=>{ toutesCles().forEach(k=>{ o[k] = false; }); });
+  const rouvrirToutBtn = document.getElementById("bilanRouvrirToutBtn");
+  if (rouvrirToutBtn) rouvrirToutBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (!e) return;
+    const ct = getBilanContenus(e, STATE.bilanYear || 0);
+    majOuvertes(o=>{ toutesCles().forEach(k=>{ if (ct[k] && ct[k].texte && ct[k].texte.trim()) o[k] = true; }); });
   };
+  const rouvrirBtn = document.getElementById("bilanRouvrirNouveautesBtn");
+  if (rouvrirBtn) rouvrirBtn.onclick = ()=> majOuvertes((o,sc)=>{ Object.keys((STATE.bilanNouveaux||{})[sc]||{}).forEach(k=>{ o[k] = true; }); });
+  const lueBtn = document.getElementById("bilanMarquerLuesBtn");
+  if (lueBtn) lueBtn.onclick = ()=>{
+    const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (!e) return;
+    persistContenusOuverts();
+    const nv = Object.assign({}, STATE.bilanNouveaux || {}); delete nv[bilanScope(e, STATE.bilanYear || 0)];
+    setState({ bilanNouveaux: nv });
+  };
+  document.querySelectorAll("textarea[data-contenu]").forEach(contenuTextarea=>{
+    contenuTextarea.onblur = ()=>{
+      const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId);
+      const year = STATE.bilanYear || 0;
+      const contenus = getBilanContenus(e, year);
+      const k = contenuTextarea.getAttribute("data-contenu");
+      if (!contenus[k]) contenus[k] = { texte:"", simplifie:"" };
+      contenus[k].texte = contenuTextarea.value;
+      // Remplir le contenu d'une activité signifie qu'elle a été traitée : si son statut est
+      // resté sur la valeur par défaut ("à remplir obligatoirement"), on le fait automatiquement
+      // basculer à "Réalisé" — sans quoi le contenu saisi est invisible pour la synthèse, qui ne
+      // reprend que les activités marquées réalisées ou en cours.
+      const statuts = getBilanStatuts(e, year);
+      if (contenuTextarea.value.trim() && statuts[k] === "obligatoire"){
+        statuts[k] = "realise";
+        toast("Statut de l'activité passé à « Réalisé » (contenu renseigné).");
+        render();
+      }
+    };
+  });
 }
 
 /* ============================ MODULE 1 — ANALYSE EIAS ============================ */
@@ -5262,9 +5333,9 @@ function eiasParcoursHtml(){
   };
   const suite = {
     saisie: "Remplissez la part déclarative (ou chargez un cas d'exemple), puis <b>« Copier le prompt »</b> : collez-le dans l'IA de votre choix (le Kit n'en appelle aucune), puis collez sa réponse ici.",
-    relecture: "Relisez l'analyse et l'avis. Deux issues : <b>✓ Valider l'analyse</b> (en bas), ou <b>✉️ Demander un complément à l'engagé</b> (mail) — le brouillon reste alors enregistré sur sa fiche.",
+    relecture: (dr && dr._recorded ? "<b>Cet EIAS est déjà archivé : le Word, le résumé SIAM et le mail à l'engagé ne reprendront cette nouvelle version qu'après « ✓ Valider l'analyse ».</b> " : "") + "Relisez l'analyse et l'avis. Deux issues : <b>✓ Valider l'analyse</b> (en bas), ou <b>✉️ Demander un complément à l'engagé</b> (mail) — le brouillon reste alors enregistré sur sa fiche.",
     attente: "En attente de l'engagé" + (dr && dr.complementDemandeLe ? " (complément demandé le " + escapeHtml(dr.complementDemandeLe) + ")" : "") + ". Quand il répond, collez ses précisions dans le champ <b>« Corrections / précisions apportées par l'engagé »</b>, puis <b>« Nouvelle analyse après corrections »</b>.",
-    corrections: "Des corrections sont prêtes : cliquez <b>« ↻ Nouvelle analyse après corrections »</b> (copie un prompt), collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre.",
+    corrections: (dr && dr._recorded ? "<b>Déjà archivé : le Word ne changera qu'après une nouvelle validation.</b> " : "") + "Des corrections sont prêtes : cliquez <b>« ↻ Nouvelle analyse après corrections »</b> (copie un prompt), collez-le dans votre IA, puis collez sa réponse dans la zone qui s'ouvre.",
     valide: "Analyse validée et verrouillée : exports SIAM / Word / mail disponibles. « ✎ Modifier à nouveau » la rouvre sans recompter ni refacturer."
   }[et];
   const enreg = STATE.eiasTestMode
@@ -5428,15 +5499,14 @@ function captureCardHtml(){
       <summary style="cursor:pointer; font-weight:600; font-size:13.5px;">📷 Gagner du temps : remplir depuis des captures d'écran du SIAM</summary>
       <ol class="muted-small" style="line-height:1.55; margin:8px 0 6px 18px; padding:0;">
         <li>Faites des captures d'écran des pages de l'EIAS dans le SIAM (récit, causes, barrières, mesures de suivi, page « Information sur le patient » si vous voulez la période vulnérable et le mode d'hospitalisation). <b>Masquez ou recadrez</b> ce qui identifie (n° de déclaration, nom du patient ou de l'établissement).</li>
-        <li>Cliquez sur « Copier la consigne », collez-la dans votre IA (Claude.ai ou autre) <b>et joignez les captures</b>.</li>
-        <li>Collez ci-dessous le bloc JSON renvoyé, puis « Remplir les rubriques ». Vous relisez et corrigez ensuite chaque rubrique.</li>
+        <li style="margin-bottom:8px;">Cliquez sur « Copier la consigne », puis collez-la dans votre IA (Claude.ai ou autre) <b>en joignant les captures</b>.
+          <div style="margin-top:6px;"><button class="btn secondary small" id="copyCapturePromptBtn">Copier la consigne d'extraction</button></div></li>
+        <li>Collez ci-dessous le bloc JSON renvoyé, puis cliquez sur « Remplir les rubriques ». Vous relisez et corrigez ensuite chaque rubrique.
+          <textarea rows="4" id="captureTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureTxt||"")}</textarea>
+          <div style="margin-top:6px;"><button class="btn" id="applyCaptureBtn">Remplir les rubriques</button></div>
+          ${STATE.captureMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureMsg)}</div>` : ""}
+        </li>
       </ol>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
-        <button class="btn secondary" id="copyCapturePromptBtn">Copier la consigne d'extraction</button>
-      </div>
-      <textarea rows="4" id="captureTxt" placeholder="Coller ici la réponse JSON de l'IA…" style="margin-top:8px;">${escapeHtml(STATE.captureTxt||"")}</textarea>
-      <div style="margin-top:6px;"><button class="btn" id="applyCaptureBtn">Remplir les rubriques</button></div>
-      ${STATE.captureMsg ? `<div class="muted-small" style="margin-top:6px; white-space:pre-line;">${escapeHtml(STATE.captureMsg)}</div>` : ""}
     </details>`;
 }
 
@@ -6255,10 +6325,24 @@ function attachEiasEvents(){
       const parsed = carryRecordMarkers(STATE.eiasDraft, parseEiasResponse(raw));
       const cur = STATE.eiasDraft && STATE.eiasDraft.synthese;
       if (cur && (cur.description || cur.causesProfondes || cur.axes) && !window.confirm("Cette réponse va REMPLACER l'analyse actuelle (synthèse, points forts / à compléter, avis de l'expert), y compris vos modifications manuelles.\n\nContinuer ?")) return;
+      const ancienne = (STATE.eiasDraft && STATE.eiasDraft.synthese) || null;
+      const apresCorrections = !!STATE.reintegrationEnCours;
+      let bilanRub = "";
+      if (ancienne && parsed && parsed.synthese){
+        const lib = {titre:"titre", description:"description", causeImmediate:"cause immédiate", causesProfondes:"causes profondes", barrieres:"barrières", axes:"axes", confrontationLitterature:"littérature"};
+        const norm = x=> String(x||"").replace(/\s+/g," ").trim();
+        const modif = Object.keys(lib).filter(k=> norm(ancienne[k]) !== norm(parsed.synthese[k]));
+        const ident = Object.keys(lib).filter(k=> norm(parsed.synthese[k]) && norm(ancienne[k]) === norm(parsed.synthese[k]));
+        if (apresCorrections){
+          bilanRub = modif.length
+            ? " Rubriques modifiées : " + modif.map(k=>lib[k]).join(", ") + (ident.length ? " ; inchangées : " + ident.map(k=>lib[k]).join(", ") : "") + "."
+            : " ⚠️ Aucune rubrique n'a changé par rapport à l'analyse précédente : l'IA n'a peut-être pas pris en compte les corrections (ou vous avez collé l'ancienne réponse).";
+        }
+      }
       if (parsed && !parsed.complementDemandeLe) delete parsed.complementDemandeLe;
       setState({ eiasDraft: parsed, eiasError:"", showEiasPaste:false, eiasValidated:false, reintegrationEnCours:false });
       const w = (parseEiasResponse.lastWarnings||[]);
-      toast("Réponse chargée" + (w.length ? " (attention : " + w.join(" ; ") + ")" : "") + " — vous pouvez maintenant relire et valider.", w.length ? 9000 : undefined);
+      toast("Réponse chargée" + (w.length ? " (attention : " + w.join(" ; ") + ")" : "") + " — relisez puis validez." + bilanRub, (w.length || bilanRub) ? 14000 : undefined);
     }catch(err){
       toast("Lecture impossible (" + err.message + "). Astuce : copiez la réponse de l'IA depuis le bouton « Copier » de son bloc de code, ou essayez « Charger comme texte brut ».", 12000);
     }
@@ -7386,6 +7470,9 @@ function parseAiFields(raw, spec){
     if (Array.isArray(v)){ v.forEach(function(x){ walk(x, depth + 1); }); return; }
     if (typeof v === "object"){
       Object.keys(v).forEach(function(k){
+        // Blocs de DONNÉES du prompt que l'IA aurait recopiés dans sa réponse (synthèse précédente,
+        // déclaration initiale, corrections…) : à ignorer, sinon l'ancienne analyse passerait avant la nouvelle.
+        if (/precedent|declarationinitiale|autreselements|correctionsetprecisions|donneesdel/.test(aiKeyNorm(k))) return;
         const c = aliasMap[aiKeyNorm(k)];
         if (c){ if (found[c] === undefined) found[c] = v[k]; }
         else walk(v[k], depth + 1);
