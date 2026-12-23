@@ -171,11 +171,12 @@
   .activite-row{ display:flex; align-items:center; justify-content:space-between; padding:9px 14px; border-top:1px solid var(--border); gap:10px; }
   .activite-row .txt{ font-size:12.8px; }
   .activite-row .obl-tag{ font-size:10px; font-weight:800; color:var(--warning); margin-left:6px;}
+  .activite-row .obl-tag[style*="background"]{ color:#fff; padding:1px 7px; border-radius:4px; letter-spacing:.03em; }
   .activite-detail{ padding:10px 14px 14px; border-top:1px dashed var(--border); background:#fbfcfe; }
   .activite-detail textarea{ font-size:12.5px; }
   /* Zone « Contenu SIAM » ouverte : fond coloré pour la retrouver facilement pendant les copier-coller */
-  .activite-detail:has(textarea[data-contenu]){ background:#FFF4CC; border-left:4px solid #E0A800; border-top:1px solid #E8CF7A; }
-  .activite-detail textarea[data-contenu]{ background:#FFFBE8; border:2px solid #E0A800; }
+  .activite-detail:has(textarea[data-contenu]){ background:#F7F9FC; border-left:3px solid #C9D2DE; }
+  .activite-detail textarea[data-contenu]{ background:#FFFFFF; border:1.5px solid #B8C2D0; }
   .simplify-preview{ font-size:12px; color:var(--teal); background:var(--teal-bg); border-radius:8px; padding:8px 10px; margin-top:8px; }
 
   .report-card{ background:#fff; border:1px solid var(--border); border-radius:10px; padding:26px 30px; margin-top:16px; }
@@ -1211,7 +1212,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (a6) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 23/12/2026 (a8) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1746,6 +1747,16 @@ function etatBandeauHtml(kind, titre, detail){
     ${lig ? `<div class="muted-small" style="margin-top:2px;">${lig}</div>` : ""}
   </div>`;
 }
+/* État réel de la saisie du bilan (même source pour le bandeau du Bilan, la fiche engagé et la liste). */
+function bilanSaisieEtat(e, year){
+  const dr = e.bilanDrafts && e.bilanDrafts["y"+year];
+  if (dr && dr.validated) return "valide";
+  if (dr) return "brouillon";
+  // Lecture seule : ne crée aucune donnée (sinon l'indicateur de sauvegarde se croirait modifié).
+  const statuts = (e.bilanStatuts && e.bilanStatuts["y"+year]) || {}, contenus = (e.bilanContenus && e.bilanContenus["y"+year]) || {};
+  const n = Object.keys(statuts).filter(k=> statuts[k]==="realise" || statuts[k]==="en_cours").length + Object.keys(contenus).filter(k=> contenus[k] && contenus[k].texte && contenus[k].texte.trim()).length;
+  return n ? "saisie" : "vide";
+}
 function bilanBandeauHtml(e, year){
   const draft = getBilanDraft(e, year);
   const valide = isBilanValidated(e, year);
@@ -1778,6 +1789,12 @@ function dossierProchaineAction(e){
     titre = "Bilan : en attente de l'engagé (complément demandé)"; detail = "Importez sa réponse (CFAR Pass ou captures) ou collez-la, puis relisez et validez."; bouton = "Ouvrir le bilan"; cible = "bilan";
   } else if (e.statutBilan === "information_contradictoire" || e.statutBilan === "avis_defavorable"){
     titre = "À traiter : " + meta.label; detail = "Ouvrez le bilan pour voir la suite à donner."; bouton = "Ouvrir le bilan"; cible = "bilan";
+  } else if ((e.statutBilan === "a_faire" || e.statutBilan === "en_cours") && bilanSaisieEtat(e, e.cycleIndex) === "valide"){
+    titre = "Bilan validé : reste à l'archiver et à l'envoyer"; detail = "Ouvrez le bilan : N° de bilan SIAM, archivage, envoi à l'engagé."; bouton = "Ouvrir le bilan"; cible = "bilan";
+    c = "#2F7D5A"; bg = "#E7F5EE"; bilan.etat = "Validé, à archiver"; bilan.c = c; bilan.bg = bg;
+  } else if ((e.statutBilan === "a_faire" || e.statutBilan === "en_cours") && ["saisie","brouillon"].includes(bilanSaisieEtat(e, e.cycleIndex))){
+    titre = "Bilan en cours de saisie — non validé"; detail = "Statuts et contenus conservés pendant la session : poursuivez, puis enregistrez le brouillon ou validez (pensez à exporter votre .json)."; bouton = "Reprendre le bilan"; cible = "bilan";
+    c = "#2E5B8A"; bg = "#EAF1FB"; bilan.etat = "En cours de saisie"; bilan.c = c; bilan.bg = bg;
   } else if (e.statutBilan === "en_cours"){
     titre = "Bilan en cours"; detail = "Reprenez : statuts, contenus, appréciation, puis enregistrez ou validez."; bouton = "Reprendre le bilan"; cible = "bilan";
   } else if (e.statutBilan === "a_faire"){
@@ -3956,7 +3973,7 @@ function appliquerCaptureBilan(e, year, r, mode){
     if (t.contenu){
       if (!contenus[t.key]) contenus[t.key] = { texte:"", simplifie:"" };
       const nouveauTexte = mode === "ajouter" ? capCumul(contenus[t.key].texte, t.contenu) : t.contenu;
-      if (contenus[t.key].texte !== nouveauTexte){ contenus[t.key].texte = nouveauTexte; contenus[t.key].simplifie = ""; nbCont++; (cles[t.key] = cles[t.key] || {}).cont = true; }
+      if (contenus[t.key].texte !== nouveauTexte){ const avant = contenus[t.key].texte || ""; contenus[t.key].texte = nouveauTexte; contenus[t.key].simplifie = ""; nbCont++; (cles[t.key] = cles[t.key] || {}).cont = true; if (avant.trim()) cles[t.key].avant = avant; }
       if (!cible && statuts[t.key] === "obligatoire") { /* activité obligatoire non déclarée : statut inchangé */ }
     }
   });
@@ -3986,13 +4003,13 @@ function captureBilanCardHtml(){
 // Nouveautés récupérées (captures, CFAR Pass) : repérées « NOUVEAU » et ouvertes d'office.
 function bilanScope(e, year){ return e.id + "|" + year; }
 function bilanNouveauxPatch(e, parAnnee){
-  const nv = Object.assign({}, STATE.bilanNouveaux || {}), ouv = Object.assign({}, STATE.activitesOuvertes || {});
+  const nv = Object.assign({}, STATE.bilanNouveaux || {}), ouv = Object.assign({}, STATE.activitesOuvertes || {}), av = Object.assign({}, STATE.bilanAvant || {});
   Object.keys(parAnnee).forEach(y=>{
     const sc = bilanScope(e, y), m = parAnnee[y];
-    nv[sc] = Object.assign({}, nv[sc] || {}); ouv[sc] = Object.assign({}, ouv[sc] || {});
-    Object.keys(m).forEach(k=>{ nv[sc][k] = true; if (m[k].cont) ouv[sc][k] = true; });
+    nv[sc] = Object.assign({}, nv[sc] || {}); ouv[sc] = Object.assign({}, ouv[sc] || {}); av[sc] = Object.assign({}, av[sc] || {});
+    Object.keys(m).forEach(k=>{ nv[sc][k] = true; if (m[k].cont) ouv[sc][k] = true; if (m[k].avant && av[sc][k] === undefined) av[sc][k] = m[k].avant; });
   });
-  return { bilanNouveaux: nv, activitesOuvertes: ouv };
+  return { bilanNouveaux: nv, activitesOuvertes: ouv, bilanAvant: av };
 }
 
 function nouveautesBarHtml(e, year){
@@ -4067,6 +4084,8 @@ function renderBilan(){
       const detail = isOpen ? `
         <div class="activite-detail"${coul ? ` style="border-left:3px solid ${coul.c}; background:${coul.bg};"` : ""}>
           <div class="muted-small" style="margin-bottom:6px;">Coller ici le contenu renseigné dans le SIAM pour cette activité.</div>
+          ${(()=>{ const av = (((STATE.bilanAvant||{})[scope]||{})[key]) || ""; if (!estNouveau || !av.trim() || !c.texte.startsWith(av)) return ""; const suite = c.texte.slice(av.length).replace(/^\s+/,"");
+            return `<div style="font-size:12px; margin-bottom:6px;"><div style="border-left:4px solid #2F7D5A; background:#EAF6EE; padding:4px 8px; margin-bottom:3px;"><b style="color:#2F7D5A;">Déjà renseigné avant</b> : ${escapeHtml(av)}</div>${suite ? `<div style="border-left:4px solid #C2610C; background:#FFF4E5; padding:4px 8px;"><b style="color:#C2610C;">Ajouté à la suite (nouveau)</b> : ${escapeHtml(suite)}</div>` : ""}<div class="muted-small" style="margin-top:3px;">Visualisation : les deux parties sont dans la case de saisie ci-dessous, que vous pouvez modifier.</div></div>`; })()}
           <textarea rows="3" data-contenu="${key}" placeholder="Contenu collé depuis le SIAM…">${escapeHtml(c.texte)}</textarea>
           ${c.simplifie ? `<div class="simplify-preview"><b>Résumé retenu pour la synthèse :</b> ${escapeHtml(c.simplifie)}</div>` : ""}
         </div>` : "";
@@ -4172,8 +4191,9 @@ function renderBilan(){
     </details>
     ${captureBilanCardHtml()}
 
-    <div class="section-label" style="margin-top:6px;">2a · Relire et décider : statut de chaque activité — ${PILIERS.length} piliers</div>
     <div class="muted-small" style="margin-bottom:6px;"><b>1c · À la main :</b> dans une activité, dépliez « Contenu SIAM » et collez le texte du SIAM. Les activités déjà renseignées sont dépliées en vert, celles que 1a ou 1b viennent de mettre à jour en orange.</div>
+    <div class="section-label" style="margin-top:6px;">2a · Relire et décider : statut de chaque activité — ${PILIERS.length} piliers</div>
+    
     ${nouveautesBarHtml(e, year)}
     ${pilierBlocks}
 
@@ -4938,7 +4958,7 @@ ${facts.resumeEngage}` : ""}`;
             if (!contenus[key]) contenus[key] = { texte:"", simplifie:"" };
             const cur = (contenus[key].texte||"").trim();
             const mk = (majParAnnee[y] = majParAnnee[y] || {});
-            if (rep.texte && (remplacer || !cur)){ if (contenus[key].texte !== rep.texte) (mk[key] = mk[key] || {}).cont = true; contenus[key].texte = rep.texte; }
+            if (rep.texte && (remplacer || !cur)){ if (contenus[key].texte !== rep.texte){ (mk[key] = mk[key] || {}).cont = true; if (cur) mk[key].avant = contenus[key].texte; } contenus[key].texte = rep.texte; }
             if (rep.realise && statuts[key] === "obligatoire"){ statuts[key] = "realise"; (mk[key] = mk[key] || {}).stat = true; }
             nbMaj++;
           });
@@ -5230,7 +5250,8 @@ ${facts.resumeEngage}` : ""}`;
     const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (!e) return;
     persistContenusOuverts();
     const nv = Object.assign({}, STATE.bilanNouveaux || {}); delete nv[bilanScope(e, STATE.bilanYear || 0)];
-    setState({ bilanNouveaux: nv });
+    const av = Object.assign({}, STATE.bilanAvant || {}); delete av[bilanScope(e, STATE.bilanYear || 0)];
+    setState({ bilanNouveaux: nv, bilanAvant: av });
   };
   document.querySelectorAll("textarea[data-contenu]").forEach(contenuTextarea=>{
     contenuTextarea.onblur = ()=>{
