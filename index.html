@@ -1214,7 +1214,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 24/12/2026 (a12) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 24/12/2026 (a13) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1236,9 +1236,18 @@ function attachAppEvents(){
   document.getElementById("logoutBtn").onclick = ()=> {
     persistEiasWork();
     if (STATE.currentExpert){
-      ENGAGES_STORE[STATE.currentExpert.id] = ENGAGES;
-      FACTURATION_STORE[STATE.currentExpert.id] = FACTURATION;
-      FACTURATION_INFO_STORE[STATE.currentExpert.id] = FACTURATION_INFO;
+      // Les données ne sont conservées nulle part en dehors de la session (choix RGPD) : se déconnecter
+      // les efface de la mémoire, pour qu'elles ne soient pas rechargées à la connexion suivante
+      // (ordinateur partagé, autre expert). La sauvegarde « ⬇️ Exporter » est le seul moyen de les garder.
+      const etat = sauvegardeEtat();
+      if (!etat.propre && ENGAGES.length){
+        if (!confirm("Des modifications n'ont pas été exportées : elles seront perdues à la déconnexion.\n\nAnnuler pour revenir et cliquer sur « ⬇️ Exporter », ou OK pour vous déconnecter sans sauvegarder.")) return;
+      }
+      const id = STATE.currentExpert.id;
+      ENGAGES_STORE[id] = (id === "exp2") ? JSON.parse(JSON.stringify(DEMO_ENGAGES_JEAN_TEST)) : [];
+      FACTURATION_STORE[id] = [];
+      FACTURATION_INFO_STORE[id] = blankFacturationInfo();
+      ENGAGES = []; FACTURATION = []; FACTURATION_INFO = blankFacturationInfo();
     }
     // Réinitialiser la navigation : un autre profil peut se connecter ensuite, avec des
     // engagés différents — une sélection ou un onglet laissés en l'état ferait planter le rendu.
