@@ -9810,7 +9810,9 @@ function exportFacturationWord(){
     const synth = `<p style="margin:2px 0 6px; color:#1F3864;"><i>Traités sur la période : <b>${pl(g.bilans.length,"bilan")}</b> et <b>${g.eias.length} EIAS</b>.</i></p>`;
     const eiasHtml = g.eias.map(l=>`<p style="margin:4px 0;">Thème EIAS <b>N° ${escapeHtml(l.numeroSiam||"—")}</b> — ${escapeHtml(l.theme)} — ${l.accepte?"Accepté ☑":"Refusé ☑"}<br/>Date de validation EIAS : ${fmtDate(l.date)}</p>`).join("");
     const bilansHtml = g.bilans.map(l=>{
-      const nbE = (estEquipe && l.nbEias!==undefined && l.nbEias!==null) ? `<br/>EIAS validés de l'équipe : <b>${l.nbEias}</b> (plafond 10)` : "";
+      const equipeLigne = (l.nbMembres||1)>1 || typeof l.nbEias==="number";
+      const u = unitesBilan(l);
+      const nbE = equipeLigne ? `<br/>EIAS validés de l'équipe : <b>${u}</b> (plafond ${REGLES_GESTION.effectifBilanPlafond}) — ${u} × ${REGLES_GESTION.tarifBilan} € = <b>${u*REGLES_GESTION.tarifBilan} €</b>` : "";
       return `<p style="margin:4px 0;">Type bilan <b>N° ${escapeHtml(l.numeroSiam||"—")}</b> — ${escapeHtml(l.theme)} — ${l.accepte?"Accepté ☑":"Refusé ☑"}<br/>Date de validation Bilan : ${fmtDate(l.date)}${nbE}</p>`;
     }).join("");
     return `<div style="margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid #ccc;"><p><b>${blockHeader(g)}</b></p>${synth}${eiasHtml}${bilansHtml}</div>`;
