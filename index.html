@@ -9802,46 +9802,26 @@ function exportFacturationWord(){
     if (referent) parts.push("référent : " + referent.nom);
     return escapeHtml(parts.join(" — "));
   }
-  const th = "border:1px solid #999; padding:4px 6px; background:#E7ECF4; text-align:left; font-size:9.5pt;";
-  const td = "border:1px solid #999; padding:4px 6px; font-size:9.5pt; vertical-align:top;";
-  const dec = l => l.accepte ? "Accepté" : "Refusé";
-  const nb = (arr, ok) => arr.filter(l=> !!l.accepte === ok).length;
-  const groupes = Object.values(byEngage).sort((a,b)=> (a.nom||"").localeCompare(b.nom||"", "fr"));
-  const tout = FACTURATION.slice();
-  const dates = tout.map(l=>String(l.date||"").slice(0,10)).filter(Boolean).sort();
-  const periode = dates.length ? (dates[0]===dates[dates.length-1] ? fmtDate(dates[0]) : "du " + fmtDate(dates[0]) + " au " + fmtDate(dates[dates.length-1])) : "";
-  const tB = tout.filter(l=>l.type!=="eias"), tE = tout.filter(l=>l.type==="eias");
-  // 1. Récapitulatif par engagé / équipe : c'est le tableau que la comptabilité rapproche de la note d'honoraires.
-  const recapRows = groupes.map(g=>{
+  const pl = (n, mot) => n + " " + mot + (n>1?"s":"");
+  const blocks = Object.values(byEngage).map(g=>{
     const e = findEngage(g.engageId);
-    return `<tr><td style="${td}"><b>${blockHeader(g)}</b>${e && e.type==="equipe" ? "<br/><i>Équipe</i>" : ""}</td>
-      <td style="${td} text-align:center;"><b>${g.bilans.length}</b></td>
-      <td style="${td} text-align:center;">${nb(g.bilans,true)}</td><td style="${td} text-align:center;">${nb(g.bilans,false)}</td>
-      <td style="${td} text-align:center;"><b>${g.eias.length}</b></td>
-      <td style="${td} text-align:center;">${nb(g.eias,true)}</td><td style="${td} text-align:center;">${nb(g.eias,false)}</td></tr>`;
+    const estEquipe = !!(e && e.type==="equipe");
+    // Nombre de bilans / d'EIAS traités pour cet engagé ou cette équipe (demande de la comptabilité).
+    const synth = `<p style="margin:2px 0 6px; color:#1F3864;"><i>Traités sur la période : <b>${pl(g.bilans.length,"bilan")}</b> et <b>${g.eias.length} EIAS</b>.</i></p>`;
+    const eiasHtml = g.eias.map(l=>`<p style="margin:4px 0;">Thème EIAS <b>N° ${escapeHtml(l.numeroSiam||"—")}</b> — ${escapeHtml(l.theme)} — ${l.accepte?"Accepté ☑":"Refusé ☑"}<br/>Date de validation EIAS : ${fmtDate(l.date)}</p>`).join("");
+    const bilansHtml = g.bilans.map(l=>{
+      const nbE = (estEquipe && l.nbEias!==undefined && l.nbEias!==null) ? `<br/>EIAS validés de l'équipe : <b>${l.nbEias}</b> (plafond 10)` : "";
+      return `<p style="margin:4px 0;">Type bilan <b>N° ${escapeHtml(l.numeroSiam||"—")}</b> — ${escapeHtml(l.theme)} — ${l.accepte?"Accepté ☑":"Refusé ☑"}<br/>Date de validation Bilan : ${fmtDate(l.date)}${nbE}</p>`;
+    }).join("");
+    return `<div style="margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid #ccc;"><p><b>${blockHeader(g)}</b></p>${synth}${eiasHtml}${bilansHtml}</div>`;
   }).join("");
-  const recap = groupes.length ? `<h2 style="color:#1F3864; font-size:13pt; margin-top:14px;">1. Récapitulatif par équipe ou engagé</h2>
-    <table style="border-collapse:collapse; width:100%;">
-      <tr><th style="${th}">Équipe / engagé</th><th style="${th} text-align:center;">Bilans traités</th><th style="${th} text-align:center;">dont acceptés</th><th style="${th} text-align:center;">dont refusés</th><th style="${th} text-align:center;">EIAS traités</th><th style="${th} text-align:center;">dont acceptés</th><th style="${th} text-align:center;">dont refusés</th></tr>
-      ${recapRows}
-      <tr><td style="${td} background:#F4F6FA;"><b>TOTAL de la période</b></td><td style="${td} text-align:center; background:#F4F6FA;"><b>${tB.length}</b></td><td style="${td} text-align:center; background:#F4F6FA;">${nb(tB,true)}</td><td style="${td} text-align:center; background:#F4F6FA;">${nb(tB,false)}</td><td style="${td} text-align:center; background:#F4F6FA;"><b>${tE.length}</b></td><td style="${td} text-align:center; background:#F4F6FA;">${nb(tE,true)}</td><td style="${td} text-align:center; background:#F4F6FA;">${nb(tE,false)}</td></tr>
-    </table>` : "";
-  // 2. Détail ligne à ligne par équipe / engagé.
-  const detail = groupes.map(g=>{
-    const lignes = [].concat(g.bilans.map(l=>({k:"Bilan", l})), g.eias.map(l=>({k:"EIAS", l})))
-      .sort((a,b)=> String(a.l.date||"").localeCompare(String(b.l.date||"")));
-    const rows = lignes.map((x,n)=>`<tr><td style="${td} text-align:center;">${n+1}</td><td style="${td}">${x.k}</td><td style="${td}">${escapeHtml(x.l.numeroSiam||"—")}</td><td style="${td}">${escapeHtml(x.l.theme||"")}</td><td style="${td}">${dec(x.l)}</td><td style="${td}">${fmtDate(x.l.date)}</td></tr>`).join("");
-    return `<div style="margin:14px 0 6px;"><p style="margin:0 0 4px;"><b>${blockHeader(g)}</b> — ${g.bilans.length} bilan${g.bilans.length>1?"s":""} traité${g.bilans.length>1?"s":""} (${nb(g.bilans,true)} accepté${nb(g.bilans,true)>1?"s":""}, ${nb(g.bilans,false)} refusé${nb(g.bilans,false)>1?"s":""}) · ${g.eias.length} EIAS (${nb(g.eias,true)} accepté${nb(g.eias,true)>1?"s":""}, ${nb(g.eias,false)} refusé${nb(g.eias,false)>1?"s":""})</p>
-      <table style="border-collapse:collapse; width:100%;"><tr><th style="${th}">N°</th><th style="${th}">Type</th><th style="${th}">N° SIAM</th><th style="${th}">Intitulé / thème</th><th style="${th}">Décision</th><th style="${th}">Date de validation</th></tr>${rows}</table></div>`;
-  }).join("");
-  const blocks = recap + (detail ? `<h2 style="color:#1F3864; font-size:13pt; margin-top:18px;">2. Détail des bilans et EIAS traités</h2>${detail}` : "");
+  const tB = FACTURATION.filter(l=>l.type!=="eias").length, tE = FACTURATION.length - tB;
 
   const bodyHtml = `
     <h1 style="color:#1F3864; font-size:16pt; border-bottom:2px solid #1F3864; padding-bottom:8px;">Annexe à la note d'honoraires « Expertise Accréditation »</h1>
-    <p style="margin:2px 0;"><b>${escapeHtml(info.nom||"")}</b> — Facture n° ${escapeHtml(info.numeroFacture||"")}</p>
-    ${periode ? `<p style="margin:2px 0; color:#444;">Période de validation : ${periode}</p>` : ""}
-    <p style="margin:2px 0; color:#444;">Total : <b>${tB.length} bilan${tB.length>1?"s":""}</b> et <b>${tE.length} EIAS</b> traités, pour ${groupes.length} équipe${groupes.length>1?"s":""} ou engagé${groupes.length>1?"s":""}.</p>
-    <p style="font-size:10pt; font-style:italic;">À lire en correspondance avec la note d'honoraires jointe : le tableau 1 donne le nombre de bilans et d'EIAS par équipe ; le tableau 2 en détaille chaque ligne.</p>
+    <p style="color:#667085;">${escapeHtml(info.nom||"")} — Facture n° ${escapeHtml(info.numeroFacture||"")}</p>
+    <p style="font-size:10pt; font-style:italic;">À remplir en correspondance avec la note d'honoraires jointe.</p>
+    <p><b>Total : ${pl(tB,"bilan")} et ${tE} EIAS traités.</b></p>
     ${blocks || "<p>Aucune ligne pour cette période.</p>"}
   `;
   const filename = "Annexe_CFAR_" + (info.numeroFacture||"facture").replace(/[^a-zA-Z0-9]+/g,"_") + ".docx";
