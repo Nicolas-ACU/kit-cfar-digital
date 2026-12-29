@@ -134,7 +134,8 @@
   .badge.neutral{ background:#eef1f5; color:var(--muted); }
   .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
 
-  .stepper{ display:flex; align-items:center; gap:0; position:relative; padding-top:22px; }
+  select[id^="cas"], #promptVerSel{ font:inherit; font-size:13px; padding:8px 10px; min-height:36px; border:1px solid var(--border); border-radius:8px; background:#fff; color:inherit; max-width:100%; }
+  .stepper{ display:flex; align-items:flex-start; gap:0; position:relative; padding-top:22px; }
   .today-marker{ position:absolute; top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; z-index:2; pointer-events:none; }
   .today-marker .tag{ font-size:9px; font-weight:800; color:#B33A3A; background:#FBEAEA; padding:1px 6px; border-radius:8px; white-space:nowrap; margin-bottom:1px; }
   .today-marker .arrow{ color:#B33A3A; font-size:12px; line-height:1; }
@@ -147,7 +148,7 @@
   .step.current .circle{ background:#fff; border-color:var(--teal); color:var(--teal); }
   .step .line{ position:absolute; top:9px; left:-50%; width:100%; height:2px; background:#e4e8ee; z-index:0; }
   .step.done .line{ background:var(--teal); }
-  .step:first-child .line{ display:none; }
+  .step:first-child .line, .today-marker + .step .line{ display:none; }
   .step .label{ font-size:9.5px; color:var(--muted); margin-top:5px; text-align:center; max-width:70px; }
 
   .pill-btn{
@@ -627,7 +628,7 @@ function mailAccueilPour(e){
   // Équipe : le mail s'adresse à tous les membres ; ce paragraphe les invite à épauler le référent.
   const ref = resolveTeamMembers(e).find(m=>m.role==="referent");
   const refNom = ref ? ref.nom : "le référent de l'équipe";
-  const para = "Ce message est adressé à tous les membres de l'équipe. Le bilan d'accréditation est commun : " + refNom + " (référent) le rédige et l'adresse à l'OA, mais il a besoin de chacun. Je vous invite donc tous à découvrir CFAR Pass, à y noter dès maintenant vos propres actions (analyses d'EIAS, formations, activités de gestion des risques…), puis à enregistrer vos entrées dans un fichier (.JSON) à transmettre à votre référent : il les rassemble dans CFAR Pass pour constituer le bilan commun. N'attendez pas la dernière minute : plus vous avancez tôt, plus le bilan sera simple à finaliser.\n\n";
+  const para = "Ce message est adressé à tous les membres de l'équipe. Le bilan d'accréditation est commun : " + refNom + " (référent) le rédige et l'adresse à l'OA, mais il a besoin de chacun. Je vous invite donc tous à découvrir CFAR Pass, à y noter dès maintenant vos propres actions (analyses d'EIAS, formations, activités de gestion des risques…), puis à les envoyer à votre référent (« Accréditation », « Je gère mon bilan », bouton « Enregistrer mes entrées pour mon référent »). Ouvrez CFAR Pass avec le lien de ce mail : il relie votre carnet à celui de l'équipe, il vous suffit d'indiquer vos initiales. N'attendez pas la dernière minute : plus vous avancez tôt, plus le bilan sera simple à finaliser.\n\n";
   const body = /\n\nCordialement|\n\nBien cordialement/.test(c.body) ? c.body.replace(/\n\n(Bien c|C)ordialement/, "\n\n" + para + "$1ordialement") : c.body + "\n\n" + para;
   return { subject:c.subject, body };
 }
@@ -989,7 +990,7 @@ function renderModeEmploiModal(){
         ${section("🔑 Connexion, sauvegarde et mises à jour", `
           Rendez-vous sur le lien fourni par votre administrateur et connectez-vous avec l'identifiant et le mot de passe qui vous ont été communiqués.
           <br/><br/>
-          <b>Tant que la fenêtre reste ouverte, aucun souci</b> — mais dès que le navigateur est fermé, tout ce qui n'a pas été sauvegardé est perdu (rien n'est enregistré sur un serveur, par choix, pour la confidentialité des données). Il faut donc <b>impérativement faire une sauvegarde régulièrement</b> : tout en bas de la colonne de gauche, le bouton <i>« ⬇️ Exporter (.json) »</i> génère un fichier à conserver sur votre ordinateur ; utilisez <i>« 📂 Importer… »</i> à l'ouverture suivante pour retrouver vos engagés.
+          <b>Tant que la fenêtre reste ouverte, aucun souci</b> — mais dès que le navigateur est fermé, tout ce qui n'a pas été sauvegardé est perdu (rien n'est enregistré sur un serveur, par choix, pour la confidentialité des données). Si des modifications n'ont pas été exportées, le navigateur vous demande confirmation avant de fermer. Il faut donc <b>impérativement faire une sauvegarde régulièrement</b> : tout en bas de la colonne de gauche, le bouton <i>« ⬇️ Exporter (.json) »</i> génère un fichier à conserver sur votre ordinateur ; utilisez <i>« 📂 Importer… »</i> à l'ouverture suivante pour retrouver vos engagés.
           <br/><br/>
           <b>Se déconnecter efface les données de la session</b> (engagés, facturation) de la mémoire, pour qu'elles ne soient pas rechargées à la connexion suivante : si des modifications n'ont pas été exportées, le Kit vous le signale avant de vous déconnecter. Exportez toujours avant.
           <br/><br/>
@@ -1079,7 +1080,7 @@ function renderModeEmploiModal(){
         ${section("🎓 CFAR Pass — l'outil de l'engagé", `
           <b>CFAR Pass</b> est l'outil gratuit de l'engagé (téléphone ou ordinateur, sans installation). <b>Il est actuellement en phase de test</b> : invitez-y d'abord des engagés volontaires et recueillez leurs remarques. Il l'aide à alimenter ses activités tout au long de l'année avec un « fil rouge » de questions de situations, tient un carnet de preuves, prépare un bilan prêt à recopier dans le SIAM et suit sa certification périodique. <b>Ses données restent dans son navigateur</b> : il les exporte de temps en temps.
           <br/><br/>
-          <b>Inviter un engagé</b> : dans son bilan, étape 1a, <i>« 🎓 Inviter à CFAR Pass »</i> ouvre un mail d'invitation prérempli avec le lien (le N° FINESS de l'établissement y est ajouté s'il est renseigné ; aucun nom n'apparaît dans le lien). Pensez à renseigner l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.
+          <b>Inviter un engagé</b> : dans son bilan, étape 1a, <i>« 🎓 Inviter à CFAR Pass »</i> ouvre un mail d'invitation prérempli avec le lien (le N° FINESS de l'établissement y est ajouté s'il est renseigné ; pour une équipe, le lien relie aussi les carnets de tous les membres à celui du référent ; aucun nom de personne n'apparaît dans le lien). Pensez à renseigner l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.
           <br/><br/>
           <b>Lui faire retrouver ses anciens bilans</b> : <i>« 📦 Exporter pour CFAR Pass »</i> produit un fichier qu'il charge dans CFAR Pass.
           <br/><br/>
@@ -1295,7 +1296,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a22) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a23) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1804,9 +1805,34 @@ const PALETTE_ETAT = {
   done:     { c:"#2F7D5A", bg:"#E7F5EE" },   // vert : validé
   alert:    { c:"#B33A3A", bg:"#FBEAEA" }    // rouge : alerte
 };
+// Données réellement saisies : les valeurs vides et les statuts par défaut, créés à la simple ouverture
+// d'une fiche, ne comptent pas comme une modification.
+function sauvegardeNettoie(v, cle){
+  if (v === null || v === undefined || v === "" || v === false) return undefined;
+  if (typeof v !== "object") return v;
+  if (Array.isArray(v)) return v.length ? v.map(x=>{ const r = sauvegardeNettoie(x); return r === undefined ? null : r; }) : undefined;
+  const o = {}; let n = 0;
+  Object.keys(v).sort().forEach(k=>{
+    let r;
+    if (cle === "bilanStatuts") r = sauvegardeNettoie(v[k], "statutsAnnee");
+    else if (cle === "statutsAnnee" && v[k] === statutActiviteDefaut(k)) r = undefined;
+    else r = sauvegardeNettoie(v[k], k);
+    if (r !== undefined){ o[k] = r; n++; }
+  });
+  return n ? o : undefined;
+}
+function statutActiviteDefaut(key){
+  const i = key.lastIndexOf("_"), p = PILIERS.find(x=>x.id === key.slice(0,i)), a = p && p.activites[+key.slice(i+1)];
+  return a && a.obligatoire ? "obligatoire" : "non_retenue";
+}
+// Fermeture ou actualisation de l'onglet : le Kit ne conserve rien sans export, le navigateur demande confirmation.
+window.addEventListener("beforeunload", ev=>{
+  try{ if (!STATE.currentExpert || sauvegardeEtat().propre) return; }catch(_){ return; }
+  ev.preventDefault(); ev.returnValue = "";
+});
 function sauvegardeSig(){
   let str = "";
-  try{ str = JSON.stringify([ENGAGES, FACTURATION, FACTURATION_INFO, STATE.eiasValidated ? null : STATE.eiasDraft, STATE.eiasValidated ? null : STATE.eiasInputs]); }catch(_){ return 0; }
+  try{ str = JSON.stringify(sauvegardeNettoie([ENGAGES, FACTURATION, FACTURATION_INFO, STATE.eiasValidated ? null : STATE.eiasDraft, STATE.eiasValidated ? null : STATE.eiasInputs]) || null); }catch(_){ return 0; }
   let h = 5381; for (let i=0;i<str.length;i++){ h = ((h<<5) + h + str.charCodeAt(i)) | 0; }
   return h;
 }
@@ -6188,7 +6214,20 @@ async function deriveEspaceKey(code, saltB64){
 // Export des bilans de l'engagé vers CFAR Pass : textes par étape et par activité, sans nom
 // ni identifiant. L'étape garde son rang (y0, y1...) dans le cycle de l'engagé.
 const PASS_URL = "https://nicolas-acu.github.io/kit-cfar-digital/cfar-pass.html";
-function passLinkFor(e){ const f = e && typeof cleanFiness==="function" ? cleanFiness(e.finess) : ""; return f ? PASS_URL + "?finess=" + encodeURIComponent(f) : PASS_URL; }
+// Lien CFAR Pass : N° FINESS et, pour une équipe, identifiant commun qui relie les carnets de tous les membres.
+// Aucun nom de personne : seul le numéro d'équipe (CFAR-350…) est repris, ou le nom choisi par le référent dans CFAR Pass.
+function equipePassInfo(e){
+  const q = e && (e.type === "equipe" ? e : (e.type === "membre_equipe" ? findEngage(e.equipeId) : null)); if (!q) return null;
+  const m = /CFAR[\s_-]*(\d+)/i.exec(q.nom||""), nom = m ? "CFAR-" + m[1] : ((q.equipe && q.equipe.nom) || "");
+  if (q.equipe && q.equipe.id) return { id:q.equipe.id, nom };
+  return { id: m ? "eq_cfar" + m[1] : "eq_" + String(q.id).replace(/[^\w-]/g,""), nom };
+}
+function passLinkFor(e){
+  const f = e && typeof cleanFiness==="function" ? cleanFiness(finessOf(e)) : "", q = equipePassInfo(e), a = [];
+  if (f) a.push("finess=" + encodeURIComponent(f));
+  if (q){ a.push("equipe=" + encodeURIComponent(q.id)); if (q.nom) a.push("eqnom=" + encodeURIComponent(q.nom)); }
+  return PASS_URL + (a.length ? "?" + a.join("&") : "");
+}
 function buildPassExport(e){
   const reponses = {}, statutsAll = {}, eiasAll = {}; let nb = 0;
   stagesFor(e).forEach((lab, y)=>{
