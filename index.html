@@ -966,6 +966,8 @@ function renderModeEmploiModal(){
           <br/><br/>
           <b>Tant que la fenêtre reste ouverte, aucun souci</b> — mais dès que le navigateur est fermé, tout ce qui n'a pas été sauvegardé est perdu (rien n'est enregistré sur un serveur, par choix, pour la confidentialité des données). Il faut donc <b>impérativement faire une sauvegarde régulièrement</b> : tout en bas de la colonne de gauche, le bouton <i>« ⬇️ Exporter (.json) »</i> génère un fichier à conserver sur votre ordinateur ; utilisez <i>« 📂 Importer… »</i> à l'ouverture suivante pour retrouver vos engagés.
           <br/><br/>
+          <b>Se déconnecter efface les données de la session</b> (engagés, facturation) de la mémoire, pour qu'elles ne soient pas rechargées à la connexion suivante : si des modifications n'ont pas été exportées, le Kit vous le signale avant de vous déconnecter. Exportez toujours avant.
+          <br/><br/>
           Fermer puis rouvrir le Kit (ou faire <b>⌘+Maj+R</b> pour simplement recharger la page) permet de récupérer les dernières mises à jour du référentiel et du didacticiel, dès que votre administrateur les a diffusées.
           <br/><br/>
           <b>Que suis-je en train de perdre ?</b> La pastille en haut du menu de gauche répond : « Aucune modification », « ● Modifications non sauvegardées » ou « ✓ Sauvegardé à 14h30 » (après <i>⬇️ Exporter</i>). Dans la fiche de chaque engagé, la carte <b>« PROCHAINE ACTION »</b> vous dit quoi faire ensuite, et les mêmes couleurs d'état valent partout : gris à faire, bleu en cours/brouillon, ambre en attente de l'engagé, vert validé, rouge alerte. La <b>🧭 Visite guidée</b> (menu de gauche) résume tout cela en 2 minutes.
@@ -998,6 +1000,8 @@ function renderModeEmploiModal(){
             <li><b>« 🔧 Corriger : avancer/reculer d'une étape »</b> : déplace l'étape en cours d'un cran, sans changer la date de référence (dernière accréditation ou date d'entrée). À réserver à un écart d'une seule étape, typiquement une double validation accidentelle (un bilan archivé deux fois) à annuler.</li>
             <li><b>« 🔧 Corriger la situation (plusieurs étapes / cycle) »</b> : à utiliser dès que l'écart porte sur plusieurs étapes, ou que le nombre d'accréditations réellement obtenues ne correspond plus à ce qui est enregistré (exemple type : un engagé affiché au Bilan Annuel 2 avec une échéance dans 35 jours alors qu'il est en réalité au Bilan Annuel 3, échéance dans 200 jours). Ce panneau permet de ressaisir d'un coup la situation réelle — nombre d'accréditations, date du dernier bilan d'accréditation validé (ou date d'entrée si aucune accréditation), et étape réellement en cours — exactement comme à la création du dossier. La frise entière est alors recalculée depuis cette nouvelle date de référence ; une échéance précédemment corrigée à la main pour cet engagé est remise à zéro dans l'opération (à ré-ajuster ensuite avec « ✎ Modifier » si besoin, comme ci-dessus).</li>
           </ul>
+          <br/>
+          <b>Mail d'accueil et mail de relance.</b> Dans la fiche d'un engagé, deux boutons ouvrent un mail pré-rédigé, toujours modifiable avant envoi : <i>« 👋 Mail d'accueil »</i> (présentation, pré-requis, CFAR Pass, votre disponibilité par mail ou téléphone) et <i>« ⏰ Mail de relance (échéance) »</i> (rappel de l'échéance, des pré-requis et de l'envoi du bilan à l'OA, sans attendre le dernier moment). Comme la cloche 🔔 du rappel trimestriel, l'application signale : 👋 un mail d'accueil à envoyer à la création d'une équipe ou à la prise en charge d'un nouvel engagé (bilan d'accréditation 1), et ⏰ un mail de relance un mois avant l'échéance du bilan. Ce sont des signaux affichés à l'ouverture : rien n'est envoyé automatiquement. Les deux textes se modifient dans <i>« ✎ Modifier les modèles de courriers »</i>.
         `)}
 
         ${section("📋 Bilan annuel", `
@@ -1042,6 +1046,9 @@ function renderModeEmploiModal(){
           Pensez à renseigner le numéro SIAM avant de valider, pour l'import automatique en facturation : une alerte vous le rappelle si le champ est vide (sauf en mode test). <b>Avant toute validation, vérifiez soigneusement l'anonymisation</b> — c'est un engagement personnel de l'expert, rappelé à chaque connexion. Une fois validé, un résumé du compte-rendu s'affiche dans une zone <b>modifiable</b> (coupé en fin de phrase, jamais en plein mot) : ajustez-le au besoin, puis <i>« 📋 Copier le résumé pour le SIAM »</i>. Pour tout copier sans coupure : <i>« 📋 Copier le texte complet »</i> ; le compte-rendu détaillé peut aussi être joint en Word.
           <br/><br/>
           <b>Réponse d'IA difficile à copier ou à charger (PC, Mac, Safari…).</b> Le prompt demande à l'IA de placer le JSON dans un bloc de code : utilisez le bouton « Copier » de ce bloc, puis collez dans la zone prévue. La lecture est tolérante (réponse coupée, guillemets courbes, retours à la ligne, mise en forme markdown) et signale « attention » si elle a dû deviner : relisez alors chaque rubrique. Si le collage échoue, <i>« ouvrir un fichier .json / .txt »</i> (sous la zone de collage) charge la réponse enregistrée dans un fichier. Si le navigateur bloque la copie automatique, une fenêtre présente le texte déjà sélectionné : Ctrl+C (PC) ou ⌘+C (Mac).
+          <br/><br/>
+          <b>Si Claude affiche « En pause ».</b> Ce message vient des mesures de protection de Claude, qui peuvent se déclencher à tort sur une conversation ordinaire. Cliquez sur <i>« Modifier et réessayer »</i>. Si cela se répète, vérifiez les <i>instructions personnalisées</i> de votre compte Claude (consignes générales de vérification des faits, de non-hallucination ou de biais de confirmation) : elles peuvent entrer en conflit avec le prompt du Kit. Retirez-les, ou utilisez une conversation sans ces instructions.
+          <br/><br/>
         `)}
 
         ${section("🎓 CFAR Pass — l'outil de l'engagé", `
@@ -1052,6 +1059,8 @@ function renderModeEmploiModal(){
           <b>Lui faire retrouver ses anciens bilans</b> : <i>« 📦 Exporter pour CFAR Pass »</i> produit un fichier qu'il charge dans CFAR Pass.
           <br/><br/>
           <b>Récupérer son travail</b> : l'engagé envoie son bilan depuis CFAR Pass (fichier chiffré, code communiqué séparément). Dans l'étape 1a, <i>« 📥 Importer sa réponse (espace engagé ou CFAR Pass) »</i> charge le fichier avec le code : les activités reçues s'ouvrent en <b>orange « NOUVEAU »</b> pour que vous les voyiez d'un coup d'œil. Importer ne valide rien : vous relisez, puis décidez.
+          <br/><br/>
+          <b>Du côté de l'engagé</b> : dans « Je gère mon bilan », CFAR Pass propose <i>« Exporter le bilan et le tutoriel (.zip) »</i> : le bilan mis en page, les textes prêts à coller par pilier et un tutoriel pour les reporter dans le SIAM. Il se fonde sur ce que l'engagé a enregistré dans CFAR Pass.
           <br/><br/>
           CFAR Pass, l'espace engagé et la saisie à la main depuis le SIAM sont trois entrées <b>combinables</b> : si l'engagé n'utilise aucun outil, rien ne change.
         `)}
@@ -1077,15 +1086,13 @@ function renderModeEmploiModal(){
           <br/><br/>
           Vous pouvez adresser tout ou partie du didacticiel à un engagé (sélection libre par activité), en complément ou à la place de l'espace engagé complet.
           <br/><br/>
-          <b>Mail d'accueil et mail de relance.</b> Dans la fiche d'un engagé, deux boutons ouvrent un mail pré-rédigé, toujours modifiable avant envoi : <i>« 👋 Mail d'accueil »</i> (présentation, pré-requis, CFAR Pass, votre disponibilité par mail ou téléphone) et <i>« ⏰ Mail de relance (échéance) »</i> (rappel de l'échéance, des pré-requis et de l'envoi du bilan à l'OA, sans attendre le dernier moment). Comme la cloche 🔔 du rappel trimestriel, l'application signale : 👋 un mail d'accueil à envoyer à la création d'une équipe ou à la prise en charge d'un nouvel engagé (bilan d'accréditation 1), et ⏰ un mail de relance un mois avant l'échéance du bilan. Ce sont des signaux affichés à l'ouverture : rien n'est envoyé automatiquement. Les deux textes se modifient dans <i>« ✎ Modifier les modèles de courriers »</i>.
-          <br/><br/>
-          <b>Si Claude affiche « En pause ».</b> Ce message vient des mesures de protection de Claude, qui peuvent se déclencher à tort sur une conversation ordinaire. Cliquez sur <i>« Modifier et réessayer »</i>. Si cela se répète, vérifiez les <i>instructions personnalisées</i> de votre compte Claude (consignes générales de vérification des faits, de non-hallucination ou de biais de confirmation) : elles peuvent entrer en conflit avec le prompt du Kit. Retirez-les, ou utilisez une conversation sans ces instructions.
-          <br/><br/>
           <b>Modèles de courriers (administrateur).</b> Dans l'onglet Didacticiel, <i>« ✎ Modifier les modèles de courriers »</i> donne accès à tous les courriers de l'application : message de bilan à l'engagé, envoi du complément demandé (JSON), complément demandé, bilan validé, point sur la frise, point trimestriel, ressources du didacticiel, retour sur un EIAS, mails d'actions (bilan validé, complément demandé...) et texte d'accueil de l'espace engagé. Chaque modèle comporte des variables entre doubles accolades (ex. <code>{{etape}}</code>, <code>{{expert}}</code>), listées sous le champ et remplacées à l'envoi ; <i>« ↺ Rétablir le modèle d'origine »</i> annule vos retouches. Vos changements s'appliquent immédiatement ; pour les diffuser à tous les experts, utilisez <i>« 💾 Exporter l'application mise à jour »</i> puis déposez le fichier sur GitHub. Chaque mail reste de toute façon modifiable dans la messagerie, et le message de bilan reste modifiable engagé par engagé avant envoi.
         `)}
 
         ${section("💶 Facturation", `
           Les EIAS et bilans validés y apparaissent automatiquement dès lors que leur numéro SIAM a été renseigné au moment de la validation — pensez-y systématiquement, c'est la seule condition.
+          <br/><br/>
+          <b>Annexe à la note d'honoraires.</b> L'export (Excel de la facture et Word de l'annexe) regroupe les lignes par équipe ou engagé. Pour chaque équipe, l'annexe indique le nombre de bilans et d'EIAS traités, et sous chaque bilan d'équipe le nombre d'EIAS validés (plafond 10) avec le montant correspondant. Cela permet à la comptabilité de rapprocher l'annexe de la facture. Les lignes sont remises à zéro après l'export.
         `)}
 
         ${section("✅ À retenir absolument", `
@@ -1263,7 +1270,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a16) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a17) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
