@@ -43,14 +43,17 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,.row:focus-visible{outline:3px solid #07ccc0;outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px;color:var(--navy)}
-input[type=text],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 textarea{min-height:110px;resize:vertical}
 .chip{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--navybg);color:var(--navy);margin:2px 4px 2px 0}
 .chip.ok{background:var(--okbg);color:var(--ok)} .chip.ko{background:var(--kobg);color:var(--coral)} .chip.warn{background:var(--warnbg);color:var(--ink)}
 a{color:var(--navy)}
 .frise{display:flex;justify-content:space-between;position:relative;margin:14px 0 4px;gap:4px}
 .frise:before{content:"";position:absolute;left:8%;right:8%;top:15px;height:3px;background:var(--line)}
-.node{position:relative;flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.node{position:relative;flex:1;min-width:0;text-align:center;font-size:12px;line-height:1.35;color:var(--mute)}
+.node span span{display:block}
+input[type=file]:not(.sr){font:inherit;font-size:14px;max-width:100%;color:var(--mute)}
+input[type=file]:not(.sr)::file-selector-button{font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-right:10px;cursor:pointer}
 .node .dot{width:32px;height:32px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;background:var(--card);border:3px solid var(--line);font-weight:800;color:var(--mute);position:relative}
 .node.done .dot{background:#05a89e;border-color:#05a89e;color:#06201d}
 .node.cur .dot{border-color:#fb5d3e;color:var(--coral);box-shadow:0 0 0 4px var(--kobg)}
@@ -143,7 +146,7 @@ function didacMaj(){
   }).catch(() => {});
 }
 let QUESTIONS = [{"id":"q01","item":"p1_0","q":"Votre équipe a-t-elle tenu au moins une RMM, un CREX ou un REMED cette année ?","invite":"Combien de réunions, avec quels thèmes (EIAS analysés) et quels axes d'amélioration décidés ?","non":"Planifiez une réunion et analysez un EIAS avec la grille ALARM. Une réunion régulière, même courte, vaut mieux qu'une grande réunion annuelle.","sources":["HAS-GDR"],"prio":3,"aide":"Obligatoire chaque année."},{"id":"q54","item":"p1_0","q":"Avez-vous participé à au moins 2 RMM, RCP ou CREX cette année (minimum attendu pour la certification périodique) ?","invite":"Dates, thèmes et votre rôle dans chaque réunion. Notez qui peut vous délivrer l'attestation de l'organisateur.","non":"Visez deux réunions dans l'année : le référentiel de certification attend 2 actions par an, poursuivies sur le cycle. Demandez à l'organisateur une attestation de participation à chaque réunion.","sources":["CNP-CP"],"prio":2,"aide":"Une même réunion compte pour l'accréditation et pour la certification périodique (bloc 2, action 5)."},{"id":"q02","item":"p1_0","q":"Avez-vous rempli la grille de maturité RMM cette année ?","invite":"Quel est le résultat (points forts, axes de progression) ?","non":"Remplissez la grille de maturité RMM : elle mesure l'évolution de vos réunions sur les 4 ans.","sources":[],"prio":3,"outil":{"label":"Grille de maturité RMM","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-rmm.html"},"aide":"Elle montre la progression sur le cycle."},{"id":"q03","item":"p1_0","q":"Vos RMM sont-elles pluriprofessionnelles (IDE, IBODE, pharmacien invités) ?","invite":"Qui participe, et comment sont-ils conviés ?","non":"Invitez au moins un professionnel non médecin à la prochaine réunion : c'est un critère de qualité attendu.","sources":[],"prio":1},{"id":"q04","item":"p1_1","q":"Un membre de votre équipe est-il expert d'un organisme d'accréditation (CFAR-HAS) ?","invite":"Qui (initiales), depuis quand, avec quel apport pour l'équipe ?","non":"Pas de démarche obligatoire : si l'envie existe, contactez le CFAR.","sources":[],"prio":0},{"id":"q05","item":"p1_2","q":"Avez-vous participé à une simulation en équipe sur la sécurité des patients cette année ?","invite":"Thème, date, organisme, participants (initiales) ?","non":"Repérez un programme de simulation labellisé près de chez vous (hyperthermie maligne, anaphylaxie, toxicité des anesthésiques locaux, arrêt cardiaque...).","sources":[],"prio":1},{"id":"q06","item":"p1_6","q":"Un vidéolaryngoscope est-il disponible dans chaque salle d'anesthésie ?","invite":"Où est-il, qui le vérifie, comment l'équipe est-elle formée ?","non":"Faites l'inventaire des salles et proposez-le à la cellule qualité. Notez l'état des lieux : il compte déjà comme action d'amélioration.","sources":["VA26","ACAR-VA"],"prio":2,"aide":"Situation à risque : intubation difficile non prévue."},{"id":"q07","item":"p1_6","q":"L'algorithme d'intubation difficile est-il affiché ou accessible dans chaque salle ?","invite":"Sous quelle forme (affiche, tablette, chariot) ?","non":"Imprimez l'aide cognitive des voies aériennes et affichez-la, puis contrôlez après quelques mois.","sources":["ACAR-VA","BRIEF-VA"],"prio":2},{"id":"q08","item":"p1_9","q":"Les aides cognitives de la CAMR-SFAR sont-elles disponibles au bloc (papier ou numérique) ?","invite":"Lesquelles, où, et comment l'équipe les connaît-elle ?","non":"Téléchargez les aides cognitives et regroupez-les : crise, arrêt cardiaque, hyperthermie maligne, toxicité des anesthésiques locaux, anaphylaxie, panne d'oxygène.","sources":["AC-CRISE","AC-HM","AC-LAST","AC-ANA25","AC-O2"],"prio":2},{"id":"q09","item":"p1_7","q":"Avez-vous mis en œuvre une Solution pour la Sécurité des Patients (No Go, erreur de côté, bistouri électrique et stimulateur cardiaque...) ?","invite":"Laquelle, comment (protocole, réunion, matériel) et avec quel suivi ?","non":"Choisissez une SSP adaptée à votre bloc, par exemple la prévention de l'erreur de côté ou le No Go, et rédigez un court protocole.","sources":["SSP-NOGO","SSP-SITE","SSP-PM","SSP-ATT"],"prio":2},{"id":"q10","item":"p1_6","q":"Avez-vous un protocole validé sur une situation à risque (anticoagulants, antibioprophylaxie, erreur médicamenteuse...) ?","invite":"Quelle situation, qui l'a validé, comment est-il évalué ?","non":"Choisissez une situation à risque fréquente chez vous et rédigez un protocole d'une page avec les référents concernés.","sources":["ACO26","SFAR-ABP","EM24"],"prio":2},{"id":"q11","item":"p1_8","q":"Une EPP ou un audit portant sur la sécurité a-t-il été réalisé dans votre établissement cette année ?","invite":"Sujet, méthode, résultat, actions décidées ?","non":"Proposez à la cellule qualité un audit simple, par exemple l'antibioprophylaxie ou le remplissage de la check-list.","sources":["SFAR-ABP"],"prio":1},{"id":"q12","item":"p1_4","q":"Avez-vous une communication, une publication ou un travail de recherche sur la gestion des risques ?","invite":"Titre, support, date, auteurs (initiales) ?","non":"Pas obligatoire : un cas clinique ou une analyse d'EIAS peut faire une bonne communication.","sources":[],"prio":0},{"id":"q13","item":"p1_5","q":"Un membre de l'équipe a-t-il suivi un parcours thématique du congrès SFAR cette année ?","invite":"Quel parcours, quelles retombées pour l'équipe ?","non":"Pensez à noter le parcours suivi au prochain congrès et à photographier l'attestation de présence.","sources":[],"prio":0},{"id":"q20","item":"p2_0","q":"Avez-vous suivi une formation en gestion des risques cette année (DPC, e-learning, congrès, débriefings CFAR) ?","invite":"Intitulé, date, durée en heures, médecin concerné (initiales) ?","non":"Il faut 12 heures sur les 4 ans, par médecin. Les débriefings et l'e-learning du CFAR comptent.","sources":["DEB1","DEB2","DEB3","DEB4","DEB5","DEB6"],"prio":3,"aide":"Obligatoire : 12 h sur le cycle."},{"id":"q21","item":"p2_1","q":"Un médecin a-t-il suivi un congrès ou une formation en anesthésie-réanimation avec retour à l'équipe ?","invite":"Quel congrès ou diplôme, quel retour, quel changement de pratique ?","non":"Après un congrès, présentez en 10 minutes ce que vous avez retenu à l'équipe : cela vaut une activité.","sources":[],"prio":1},{"id":"q22","item":"p2_5","q":"Avez-vous pris connaissance de la dernière recommandation de votre domaine (par exemple allergologie, anticoagulants, erreurs médicamenteuses) et l'avez-vous intégrée à un protocole ?","invite":"Laquelle, et qu'avez-vous modifié ?","non":"Choisissez une recommandation récente, lisez la fiche de synthèse et mettez à jour un protocole en conséquence.","sources":["ALL25","ACO26","EM24","DIAB25"],"prio":2},{"id":"q23","item":"p2_6","q":"Un membre participe-t-il à une instance de l'établissement (CLIN, CLUD, CLAN, CME, COMEDIMS, hémovigilance) ?","invite":"Quelle instance, qui (initiales), quel apport ?","non":"Un siège dans une commission de l'établissement vaut une activité : renseignez-vous sur les postes vacants.","sources":[],"prio":1},{"id":"q24","item":"p2_8","q":"Une évaluation des pratiques (audit, patient traceur, indicateurs) a-t-elle été faite sur votre discipline ?","invite":"Sujet, résultat, action décidée ?","non":"Proposez une EPP courte à la cellule qualité de l'établissement.","sources":["SFAR-ABP"],"prio":1},{"id":"q25","item":"p2_9","q":"Participez-vous à un registre de pratiques (par exemple celui de la SFAR) ?","invite":"Quel registre, combien d'inclusions ?","non":"Pas obligatoire : les registres de la SFAR acceptent de nouvelles équipes.","sources":[],"prio":0},{"id":"q30","item":"p3_0","q":"La check-list « Sécurité du patient au bloc opératoire » est-elle utilisée à chaque intervention, avec le temps 3 réalisé ?","invite":"Mode (papier ou informatisé), personnalisée ou standard, résultat de votre dernière évaluation ?","non":"Faites un audit court du remplissage complet de la check-list (un échantillon de dossiers suffit).","sources":["HAS-CL","HAS-CL22"],"prio":3,"aide":"Obligatoire chaque année."},{"id":"q31","item":"p3_0","q":"Avez-vous testé la maturité de votre équipe avec la grille « Check-list » ?","invite":"Quel est le résultat et que décidez-vous ?","non":"Remplissez la grille de maturité de la check-list : elle sert à mesurer la progression sur 4 ans.","sources":[],"prio":3,"outil":{"label":"Grille de maturité Check-list","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-checklist.html"},"aide":"Obligatoire chaque année."},{"id":"q32","item":"p3_1","q":"Un staff multiprofessionnel (programmation, dossier difficile) existe-t-il dans votre établissement ?","invite":"Fréquence, participants, exemples de décisions ?","non":"Proposez un staff court et régulier de programmation opératoire avec le cadre de bloc et les chirurgiens.","sources":[],"prio":1},{"id":"q33","item":"p3_2","q":"Avez-vous travaillé sur les facteurs humains ou les interruptions de tâche ?","invite":"Quelle formation ou quelle action, quel résultat ?","non":"Le guide HAS-SFAR-CFAR sur les interruptions de tâche propose des actions simples à tester.","sources":["IT20","FHS22"],"prio":1},{"id":"q34","item":"p3_5","q":"Un atelier CRM (Crew Resource Management) a-t-il eu lieu dans votre équipe ?","invite":"Date, organisme, participants, enseignements ?","non":"Informez-vous auprès de votre établissement ou d'un organisme de simulation.","sources":[],"prio":0},{"id":"q35","item":"p3_7","q":"Un travail a-t-il été mené sur les conflits et la communication dans l'équipe (campagne « 1 patient, 1 équipe ») ?","invite":"Quelle action (affichage, réunion, formation) ?","non":"Organisez une réunion de libre parole sur la communication au bloc.","sources":[],"prio":1},{"id":"q36","item":"p3_9","q":"Une charte de coopération entre anesthésistes-réanimateurs et chirurgiens existe-t-elle dans votre établissement ?","invite":"Date, contenu principal, dernière mise à jour ?","non":"Proposez de rédiger une charte à partir de la fiche HAS-CFAR sur la coopération.","sources":["SSP-COOP"],"prio":1},{"id":"q37","item":"p3_13","q":"Disposez-vous d'un chariot d'urgence vérifié et d'une organisation pour les urgences vitales dans l'établissement ?","invite":"Où, qui le contrôle, quelle fréquence, comment l'équipe est-elle formée ?","non":"Vérifiez le contrôle du chariot et demandez le protocole d'urgence vitale intra-hospitalière à la direction.","sources":["UVIH26","UV23"],"prio":2,"aide":"Situation à risque propre à l'établissement."},{"id":"q38","item":"p3_10","q":"Un programme de récupération améliorée (RAAC) est-il en place avec l'équipe chirurgicale ?","invite":"Quelles spécialités, quels protocoles, quel suivi ?","non":"Pas obligatoire : le programme d'optimisation périopératoire donne un cadre simple.","sources":["POP22"],"prio":0},{"id":"q39","item":"p3_14","q":"Une enquête sur la culture de sécurité a-t-elle été réalisée ?","invite":"Outil utilisé, résultats, actions ?","non":"Informez-vous auprès de la cellule qualité : les enquêtes de culture de sécurité sont souvent déjà disponibles.","sources":[],"prio":0},{"id":"q40","item":"p4_2","q":"Avez-vous testé votre risque d'addiction ou d'épuisement avec les questionnaires SMART du CFAR ?","invite":"Qu'avez-vous fait de ces résultats (sans les détailler si vous préférez) ?","non":"Les questionnaires sont confidentiels : à faire une fois par an, seul ou en équipe.","sources":[],"prio":2,"aide":"Rien de nominatif n'est demandé."},{"id":"q41","item":"p4_9","q":"Votre équipe a-t-elle fait les autotests CFAR en commun et identifié ses points de difficulté ?","invite":"Quels tests, quel enseignement collectif ?","non":"Proposez un temps d'équipe pour faire un test ensemble et en discuter les résultats globaux.","sources":[],"prio":1},{"id":"q42","item":"p4_10","q":"Avez-vous engagé une démarche d'écoconception des soins (déchets, gaz, produits) ?","invite":"Quelle action, quel premier résultat ?","non":"Faites l'état des lieux avec la grille de maturité de l'éco-conception, puis choisissez une action simple.","sources":["ENV22"],"prio":1,"outil":{"label":"Grille de maturité Éco-conception","url":"https://nicolas-acu.github.io/kit-cfar-digital/grille-maturite-ecoconception.html"}},{"id":"q43","item":"p4_0","q":"Une formation sur la santé du médecin (radioprotection, DIU, e-learning) a-t-elle été suivie ?","invite":"Intitulé, date, médecin concerné (initiales) ?","non":"Vérifiez la radioprotection : c'est souvent la plus simple à faire valoir.","sources":[],"prio":1},{"id":"q44","item":"p4_3","q":"Savez-vous comment repérer et aider un collègue en difficulté (burn-out, addiction, sommeil) ?","invite":"Quels outils ou contacts connaissez-vous dans votre équipe ?","non":"Écrivez, en équipe, la personne et la démarche à suivre en cas de difficulté d'un collègue.","sources":[],"prio":1},{"id":"q50","item":"p5_5","q":"Les fiches d'information et de consentement du patient sont-elles à jour ?","invite":"Quelles fiches, quelle dernière mise à jour ?","non":"Faites vérifier les fiches avec le service qualité et les sociétés savantes.","sources":[],"prio":1},{"id":"q51","item":"p5_9","q":"Avez-vous recueilli le récit d'un patient après un événement indésirable ?","invite":"Contexte (sans nom), enseignement retenu ?","non":"À tester sur un prochain EIAS : la parole du patient enrichit l'analyse.","sources":[],"prio":1},{"id":"q52","item":"p5_10","q":"Un patient traceur ou une enquête de satisfaction a-t-elle été menée dans votre périmètre ?","invite":"Quel programme, quels résultats ?","non":"Demandez à la cellule qualité les résultats récents des indicateurs de satisfaction (e-Satis).","sources":[],"prio":0},{"id":"q53","item":"p5_3","q":"Une action d'amélioration de l'accueil ou de l'organisation des soins a-t-elle été menée ?","invite":"Quelle action, quel retour des patients ?","non":"Demandez aux patients et aux équipes une amélioration simple à tester.","sources":[],"prio":0},{"id":"q60","item":"p1_6","type":"qcm","prio":3,"titre":"Chariot d'intubation difficile : contenu","q":"Que comporte votre chariot (ou trousse) d'intubation difficile ?","options":["Un vidéolaryngoscope","Une bougie d'intubation ou un mandrin long béquillé","Des dispositifs supraglottiques de 2e génération","Un matériel d'abord trachéal d'urgence (kit de cricothyroïdotomie)","Un contrôle périodique tracé (contenu, dates de péremption)"],"nc":"Non concerné : nous n'avons pas de chariot d'intubation difficile","non":"Constituez un chariot ou une trousse d'intubation difficile, accessible en moins de 2 minutes dans chaque site d'anesthésie, avec l'algorithme de conduite à tenir. Voir la recommandation SFAR sur l'intubation difficile.","axe":"Complétez le chariot avec les éléments manquants et tracez un contrôle périodique (par exemple tous les mois).","ok":"Pensez à le faire contrôler et à garder la trace du contrôle.","sources":["HAS-GDR"],"aide":"Situation à risque : intubation difficile non prévue."},{"id":"q61","item":"p3_0","type":"qcm","prio":2,"titre":"Check-list sécurité du patient au bloc : temps réalisés","q":"Quels temps de la check-list « Sécurité du patient au bloc opératoire » sont réalisés dans votre bloc ?","options":["Avant l'induction anesthésique","Avant l'incision (time-out), à voix haute avec toute l'équipe","Avant la sortie de salle","Un audit de remplissage a été fait dans l'année"],"nc":"Non concerné : nous n'utilisons pas la check-list","non":"Mettez en place la check-list HAS à chaque intervention, avec ses trois temps, puis faites un audit court de remplissage.","axe":"Complétez les temps manquants et faites un audit court de remplissage sur quelques dossiers.","ok":"Gardez la trace de l'audit pour votre bilan.","sources":["HAS-GDR"]},{"id":"q62","item":"p2_10","q":"Avez-vous fait des quiz du CFAR Quiz cette année pour tester vos connaissances sur les recommandations ?","invite":"Combien de quiz, sur quels thèmes, avec quels points à améliorer repérés ?","non":"Faites un quiz de quelques minutes sur un thème proche de votre pratique (par exemple l'antibioprophylaxie). Le résultat et ce que vous en retenez peuvent figurer dans votre bilan.","sources":[],"prio":1,"aide":"Autre activité d'amélioration des pratiques professionnelles.","outil":{"label":"Ouvrir le CFAR Quiz","url":"https://nicolas-acu.github.io/cfar-quiz/"}}];
-const VER = "1.37.0";
+const VER = "1.38.0";
 const CONTENU_VER = "15/12/2026";
 const LS = "cfar_engage_v1";
 
@@ -162,7 +165,7 @@ const ITEMS = []; PILIERS.forEach(p => p.activites.forEach((a,i) => ITEMS.push({
 const ITEM = Object.fromEntries(ITEMS.map(x => [x.key,x]));
 
 /* ---------- état ---------- */
-function blank(){ return {v:1, finess:"", etab:null, rapport:null, sites:[], cpps:null, profil:null, valides:{}, contribs:[], textes:{}, reps:{}, eias:{}, hist:[], axes:[], retours:[], hgr:{}, kitStat:{}, equipeStat:{}, resumes:{}, themes:{}, quizAtt:[], pj:{}, ventil:{}, dirty:false, lastExport:null, lastChange:null}; }
+function blank(){ return {v:1, finess:"", etab:null, rapport:null, sites:[], cpps:null, profil:null, valides:{}, contribs:[], textes:{}, reps:{}, eias:{}, hist:[], axes:[], retours:[], hgr:{}, kitStat:{}, equipeStat:{}, recus:{}, resumes:{}, themes:{}, quizAtt:[], pj:{}, ventil:{}, dirty:false, lastExport:null, lastChange:null}; }
 function load(){ try{ const r = localStorage.getItem(LS); if(r) return Object.assign(blank(), JSON.parse(r)); }catch(e){} return blank(); }
 let S = load();
 let UI = {tab:"home", pil:null, item:null, qa:null, qskip:[], edit:null, adding:null, stageView:null, prompt:null, toast:null, upd:null};
@@ -262,7 +265,7 @@ function kitCompat(){
   stages().forEach((s,i) => { st["y"+i] = {}; co["y"+i] = {}; ei["y"+i] = S.eias[i]||0; ITEMS.forEach(it => { const idxs=[i]; const t = ((textKey(i,it.key) in S.textes) && !isAccred(i)) ? S.textes[textKey(i,it.key)] : autoText(it.key, idxs); if(t){ st["y"+i][it.key] = "realise"; co["y"+i][it.key] = {texte:t, simplifie:""}; } }); });
   return {bilanStatuts:st, bilanContenus:co, eiasRealisesParAnnee:ei};
 }
-function exportObj(){ return {format:"cfar-engage", formatVersion:1, appVersion:VER, contenuVersion:CONTENU_VER, exportedAt:new Date().toISOString(), profil:S.profil, valides:S.valides, contribs:S.contribs, textes:S.textes, reps:S.reps, eias:S.eias, hist:S.hist, axes:S.axes, retours:S.retours, hgr:S.hgr, kitStat:S.kitStat, equipeStat:S.equipeStat, resumes:S.resumes, themes:S.themes, quizAtt:S.quizAtt, pj:S.pj, ventil:S.ventil, sites:(sites(), S.sites), cpps:S.cpps, kitCompat: S.profil ? kitCompat() : null}; }
+function exportObj(){ return {format:"cfar-engage", formatVersion:1, appVersion:VER, contenuVersion:CONTENU_VER, exportedAt:new Date().toISOString(), profil:S.profil, valides:S.valides, contribs:S.contribs, textes:S.textes, reps:S.reps, eias:S.eias, hist:S.hist, axes:S.axes, retours:S.retours, hgr:S.hgr, kitStat:S.kitStat, equipeStat:S.equipeStat, recus:S.recus, resumes:S.resumes, themes:S.themes, quizAtt:S.quizAtt, pj:S.pj, ventil:S.ventil, sites:(sites(), S.sites), cpps:S.cpps, kitCompat: S.profil ? kitCompat() : null}; }
 function download(name, text, mime){ const b = new Blob([text], {type:mime||"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function pseudoFile(){ return String((S.profil&&S.profil.pseudo)||"engage").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-zA-Z0-9]+/g,"_").slice(0,24); }
 function doExport(){ download("CFARPass_"+pseudoFile()+"_"+todayISO()+".json", JSON.stringify(exportObj(),null,1)); S.dirty = false; S.lastExport = todayISO(); S.pjExported = Object.keys(S.pj||{}).length; persist(); toast("Fichier enregistré dans vos téléchargements. Gardez-le : il contient tout votre travail."); }
@@ -270,7 +273,7 @@ function doImport(text){
   let o; try{ o = JSON.parse(text); }catch(e){ toast("Ce fichier n'est pas lisible."); return; }
   if(o && o.format!=="cfar-engage"){ if(!S.profil){ toast("Créez d'abord votre carnet (ou importez votre sauvegarde), puis chargez ce fichier."); return; } return importExpertFile(o); }
   if(!o || o.format!=="cfar-engage" || !o.profil){ toast("Fichier non reconnu : ni sauvegarde du CFAR Pass, ni fichier de votre expert."); return; }
-  S = Object.assign(blank(), {profil:o.profil, valides:o.valides||{}, contribs:o.contribs||[], textes:o.textes||{}, reps:o.reps||{}, eias:o.eias||{}, hist:o.hist||[], axes:o.axes||[], retours:o.retours||[], hgr:o.hgr||{}, kitStat:o.kitStat||{}, equipeStat:o.equipeStat||{}, resumes:o.resumes||{}, themes:o.themes||{}, quizAtt:o.quizAtt||[], pj:o.pj||{}, ventil:o.ventil||{}, finess:o.finess||"", etab:o.etab||null, rapport:o.rapport||null, sites:o.sites||[], cpps:o.cpps||null, dirty:false, lastExport:todayISO()});
+  S = Object.assign(blank(), {profil:o.profil, valides:o.valides||{}, contribs:o.contribs||[], textes:o.textes||{}, reps:o.reps||{}, eias:o.eias||{}, hist:o.hist||[], axes:o.axes||[], retours:o.retours||[], hgr:o.hgr||{}, kitStat:o.kitStat||{}, equipeStat:o.equipeStat||{}, recus:o.recus||{}, resumes:o.resumes||{}, themes:o.themes||{}, quizAtt:o.quizAtt||[], pj:o.pj||{}, ventil:o.ventil||{}, finess:o.finess||"", etab:o.etab||null, rapport:o.rapport||null, sites:o.sites||[], cpps:o.cpps||null, dirty:false, lastExport:todayISO()});
   persist(); UI.tab="home"; toast("Sauvegarde importée."); render();
 }
 function recapHtml(i){
@@ -334,9 +337,10 @@ const TABS = [["home","Accueil"],["quiz","Fil rouge"],["items","Accréditation"]
 function vOnboarding(){
   return `<div class="card"><div class="kick">Bienvenue</div><h2>Créez votre carnet d'accréditation</h2>
   <p class="muted">Tout reste dans votre navigateur, rien n'est envoyé ailleurs. Vous alimentez vos activités au fil de l'année, puis vous copiez le texte prêt dans le SIAM.</p>
-  <label for="o_type">Vous êtes</label><select id="o_type"><option value="individuel">Un médecin (exercice individuel)</option><option value="equipe">Une équipe</option></select>
+  ${S.invite ? `<div class="entry"><b>Vous rejoignez ${S.invite.nom?"l'équipe « "+esc(S.invite.nom)+" »":"une équipe"}</b><p class="muted" style="margin:2px 0 0">Votre carnet sera relié à celui de votre référent. Indiquez vos initiales et, si possible, la même date d'entrée que lui.</p></div>` : ""}
+  <label for="o_type">Vous exercez</label><select id="o_type"><option value="individuel">Seul (accréditation individuelle)</option><option value="equipe" ${S.invite?"selected":""}>En équipe (accréditation en équipe)</option></select>
   <label for="o_pseudo">Votre pseudonyme (évitez votre nom)</label><input type="text" id="o_pseudo" placeholder="Ex. Morphée_84">
-  <div id="o_membres_w" hidden><label for="o_equipe">Nom de l'équipe (sans nom de personne)</label><input type="text" id="o_equipe" placeholder="Ex. Équipe bloc A"><label for="o_moi">Mes initiales</label><input type="text" id="o_moi" maxlength="6" placeholder="PG"><label for="o_membres">Initiales de tous les médecins de l'équipe (vous compris), séparées par des virgules</label><input type="text" id="o_membres" placeholder="PG, AB, CD"></div>
+  <div id="o_membres_w" hidden><label for="o_equipe">Nom de l'équipe (sans nom de personne)</label><input type="text" id="o_equipe" placeholder="Ex. Équipe bloc A" value="${esc((S.invite||{}).nom||"")}"><label for="o_moi">Mes initiales</label><input type="text" id="o_moi" maxlength="6" placeholder="PG"><label for="o_membres">Initiales de tous les médecins de l'équipe (vous compris), séparées par des virgules</label><input type="text" id="o_membres" placeholder="PG, AB, CD"></div>
   <label for="o_prem">Votre situation</label><select id="o_prem"><option value="1">Je commence mon premier cycle d'accréditation</option><option value="0">J'ai déjà été accrédité(e)</option></select>
   <div id="o_nb_w" hidden><label for="o_nb">Nombre d'accréditations déjà validées</label><input type="number" id="o_nb" min="1" value="1"></div>
   <div id="o_et_w" hidden><label for="o_et">Bilan en cours (le prochain à déposer dans le SIAM)</label>${etapeSel("o_et",0)}<p class="muted" style="margin:4px 0 0">Les bilans précédents seront marqués comme faits, la frise s'ajuste.</p></div>
@@ -345,7 +349,7 @@ function vOnboarding(){
 }
 function vFrise(){
   const cur = curStage(), d = dues(), st = stages();
-  return `<div class="frise" role="list" aria-label="Frise du cycle">` + st.map((s,i) => { const done = !!S.valides[i]; const late = !done && daysTo(d[i])<0; const cls = done?"done":(i===cur?"cur":"")+(late?" late":""); return `<div class="node ${cls}" role="listitem"><div class="dot">${done?"✓":(i+1)}</div>${esc(stageShort(i))}<br><span>${fmt(d[i])}</span></div>`; }).join("") + `</div>`;
+  return `<div class="frise" role="list" aria-label="Frise du cycle">` + st.map((s,i) => { const done = !!S.valides[i]; const late = !done && daysTo(d[i])<0; const cls = done?"done":(i===cur?"cur":"")+(late?" late":""); return `<div class="node ${cls}" role="listitem"><div class="dot">${done?"✓":(i+1)}</div>${esc(stageShort(i))}<br><span>${fmt(d[i]).replace(/\/(\d{4})$/,"<span>$1</span>")}</span></div>`; }).join("") + `</div>`;
 }
 function vHome(){
   if(!S.profil) return vOnboarding();
@@ -515,7 +519,7 @@ function vBilan(){
 </details>`;
   const fin = `<div class="card"><div class="kick">Confirmations</div><h3>Dépôt dans le SIAM</h3><p class="muted">Quand vous avez copié vos textes dans le SIAM et que votre expert a validé le bilan, confirmez le dépôt : la frise avance.</p><div class="btns">${done?`<button class="btn ghost" data-act="devalider" data-i="${sv}">Annuler la confirmation</button>`:`<button class="btn" data-act="valider" data-i="${sv}">Confirmer : bilan déposé dans le SIAM</button>`}</div></div>`;
   const zipCard = `<div class="card"><div class="kick">Dépôt dans le SIAM</div><h3>Exporter mon bilan et son tutoriel</h3><p class="muted">Un dossier (.zip) avec votre bilan mis en page, les textes prêts à coller pilier par pilier et un tutoriel pas à pas pour les reporter dans le SIAM.</p><div class="btns"><button class="btn mint" data-act="bilanzip">Exporter le bilan et le tutoriel (.zip)</button></div></div>`;
-  return subNav() + head + blocs + axesBilan() + resumeCard() + bilanEnvoi() + outils + equipeCard() + `<div class="card">${kitImportCard()}</div>` + zipCard + fin;
+  return subNav() + head + equipeCard() + blocs + axesBilan() + resumeCard() + bilanEnvoi() + outils + `<div class="card">${kitImportCard()}</div>` + zipCard + fin;
 }
 function vProfil(){
   const p = S.profil;
@@ -527,7 +531,7 @@ function vProfil(){
   ${p.type==="equipe" ? `<label for="p_equipe">Nom de l'équipe (sans nom de personne)</label><input type="text" id="p_equipe" value="${esc(p.equipe||"")}" placeholder="Ex. Équipe bloc A">
   <label for="p_moi">Mes initiales</label><input type="text" id="p_moi" value="${esc(p.moi||"")}" maxlength="6">
   <label for="p_mem">Initiales de tous les médecins de l'équipe (vous compris), séparées par des virgules</label><input type="text" id="p_mem" value="${esc((p.membres||[]).join(", "))}">
-  <label for="p_eqid">Identifiant de l'équipe (à communiquer aux autres médecins ; pour rejoindre une équipe, collez celui du référent)</label><input type="text" id="p_eqid" value="${esc(p.equipeId||"")}">
+  <label for="p_eqid">Identifiant de l'équipe (pour rejoindre une équipe, collez ici le lien d'invitation du référent)</label><input type="text" id="p_eqid" value="${esc(p.equipeId||"")}">
   <p class="muted" style="margin:4px 0 0">Votre CFAR Pass reste personnel : la CPPS est individuelle. Les initiales sont portées par chaque entrée pour le bilan d'accréditation de l'équipe. Si vous changez d'équipe ou repassez en individuel, modifiez simplement le type ou le nom : vos entrées gardent leurs initiales et l'historique est conservé.</p>
   ${(p.hist||[]).length?`<p class="muted" style="margin:4px 0 0">Équipes précédentes : ${(p.hist||[]).map(h=>esc((h.equipe||"individuel")+" (jusqu'au "+fmt(h.au)+")")).join(", ")}</p>`:""}` : `<input type="hidden" id="p_mem" value=""><input type="hidden" id="p_equipe" value=""><input type="hidden" id="p_moi" value=""><input type="hidden" id="p_eqid" value="">${(p.hist||[]).length?`<p class="muted" style="margin:4px 0 0">Équipes précédentes : ${(p.hist||[]).map(h=>esc((h.equipe||"individuel")+" (jusqu'au "+fmt(h.au)+")")).join(", ")}</p>`:""}`}
   <label for="p_nb">Accréditations déjà validées</label><input type="number" id="p_nb" min="0" value="${p.nbAccred||0}">
@@ -548,7 +552,7 @@ function render(){
   document.body.setAttribute("data-zone", (UI.tab==="items"||UI.tab==="bilan") ? "acc" : UI.tab==="certif" ? "cert" : "");
   let h = "";
   if(UI.tab==="home") h = vHome(); else if(UI.tab==="quiz") h = vQuiz(); else if(UI.tab==="items") h = vItems(); else if(UI.tab==="bilan") h = vBilan(); else if(UI.tab==="certif") h = vCertif(); else h = vProfil();
-  app.innerHTML = h;
+  app.innerHTML = ((UI.tab==="home"||UI.tab==="bilan") ? inviteCard() : "") + h;
   document.getElementById("tabs").innerHTML = TABS.map(t => `<button data-act="goto" data-tab="${t[0]}" ${(UI.tab===t[0]||(t[0]==="items"&&UI.tab==="bilan"))?'aria-current="page"':""}>${ICO[t[0]==="profil"?"profil":t[0]]}${t[1]}</button>`).join("");
   const chip = document.getElementById("savechip"); const warn = S.profil && S.dirty && (!S.lastExport || daysAgo(S.lastExport)>=7);
   chip.className = "chipsave"+(warn?" warn":""); chip.textContent = !S.profil ? "Sauvegarde" : (S.dirty ? "À sauvegarder" : "Sauvegardé ✓");
@@ -581,8 +585,10 @@ const ACT = {
     if(!pseudo){ toast("Choisissez un pseudonyme."); return; } if(!date){ toast("Indiquez la date."); return; }
     const membres = type==="equipe" ? val("o_membres").split(",").map(s=>s.trim()).filter(Boolean) : [];
     const moi = type==="equipe" ? val("o_moi").trim() : "", equipe = type==="equipe" ? val("o_equipe").trim() : "";
+    if(type==="equipe" && !moi){ toast("Indiquez vos initiales : elles identifient vos entrées dans le bilan commun."); return; }
     if(moi && !membres.includes(moi)) membres.unshift(moi);
-    S.profil = {type, pseudo, membres, moi, equipe, equipeId: type==="equipe" ? "eq_"+uid() : "", hist:[], nbAccred: prem ? 0 : Math.max(1, parseInt(val("o_nb"),10)||1), ancre: date};
+    const inv = S.invite; delete S.invite;
+    S.profil = {type, pseudo, membres, moi, equipe, equipeId: type==="equipe" ? ((inv && inv.id) || "eq_"+uid()) : "", hist:[], nbAccred: prem ? 0 : Math.max(1, parseInt(val("o_nb"),10)||1), ancre: date};
     S.valides = {}; if(prem) S.valides[0] = date; else S.valides = setValidesJusque(Math.max(0,Math.min(3,parseInt(val("o_et"),10)||0)), date);
     touch(); UI.tab = "home"; render();
   },
@@ -633,7 +639,7 @@ const ACT = {
   nouveaucycle(){
     const date = val("n_date") || todayISO(); const nom = stages()[stages().length-1];
     S.hist.push({fin:date, nom, nbAccred:S.profil.nbAccred||0, contribs:S.contribs, textes:S.textes, eias:S.eias, valides:S.valides, hgr:S.hgr});
-    S.profil.nbAccred = (S.profil.nbAccred||0)+1; S.profil.ancre = date; S.valides = {}; S.contribs = []; S.textes = {}; S.reps = {}; S.eias = {}; S.hgr = {}; S.kitStat = {}; S.equipeStat = {}; S.resumes = {}; S.themes = {}; S.quizAtt = []; S.pj = {}; S.ventil = {};
+    S.profil.nbAccred = (S.profil.nbAccred||0)+1; S.profil.ancre = date; S.valides = {}; S.contribs = []; S.textes = {}; S.reps = {}; S.eias = {}; S.hgr = {}; S.kitStat = {}; S.equipeStat = {}; S.recus = {}; S.resumes = {}; S.themes = {}; S.quizAtt = []; S.pj = {}; S.ventil = {};
     touch(); UI.stageView = null; toast("Nouveau cycle démarré."); render();
   },
   majprofil(){
@@ -643,8 +649,9 @@ const ACT = {
     p.equipe = typ==="equipe" ? val("p_equipe").trim() : ""; p.moi = typ==="equipe" ? val("p_moi").trim() : "";
     p.membres = typ==="equipe" ? val("p_mem").split(",").map(s=>s.trim()).filter(Boolean) : [];
     if(typ==="equipe" && p.moi && !p.membres.includes(p.moi)) p.membres.unshift(p.moi);
-    const idAvant = p.equipeId||"", idSaisi = typ==="equipe" ? val("p_eqid").trim() : "";
-    const change = typAvant==="equipe" && eqAvant && (typ!=="equipe" || eqAvant!==p.equipe || (idSaisi && idSaisi!==idAvant));
+    const idAvant = p.equipeId||"", idSaisi = typ==="equipe" ? idEquipe(val("p_eqid")) : "";
+    const renomme = typAvant==="equipe" && typ==="equipe" && eqAvant && eqAvant!==p.equipe && idAvant && (!idSaisi || idSaisi===idAvant) && !confirm("Avez-vous changé d'équipe ?\n\nOK : nouvelle équipe. Annuler : même équipe, seul le nom est corrigé.");
+    const change = !renomme && typAvant==="equipe" && eqAvant && (typ!=="equipe" || eqAvant!==p.equipe || (idSaisi && idSaisi!==idAvant));
     if(change){ p.hist = (p.hist||[]).concat([{equipe:eqAvant, id:idAvant, au:todayISO()}]); }
     if(typ!=="equipe") p.equipeId = ""; else if(idSaisi && idSaisi!==idAvant) p.equipeId = idSaisi; else if(change || !idAvant) p.equipeId = "eq_"+uid(); p.nbAccred = Math.max(0, parseInt(val("p_nb"),10)||0); p.ancre = val("p_date") || p.ancre;
     if((p.nbAccred||0)>=1 && document.getElementById("p_et")){ const et = Math.max(0,Math.min(3,parseInt(val("p_et"),10)||0)); const nv = {}; const calc = setValidesJusque(et, p.ancre); for(let k=0;k<et;k++){ nv[k] = S.valides[k] || calc[k]; } S.valides = nv; }
@@ -1083,6 +1090,17 @@ Object.assign(ACT, {
   cpdepose(el){ const a = cp().actions.find(x => x.id===el.getAttribute("data-id")); if(a){ a.deposee = el.checked; touch(); render(); } },
   cpfiche(el){ const a = cp().actions.find(x => x.id===el.getAttribute("data-id")); if(a) download("Fiche_preuve_B"+a.bloc+"-"+a.n+"_"+todayISO()+".html", ficheHtml(a), "text/html"); },
   membreexport(){ exportMembre(); },
+  membresimport(){ const f = document.getElementById("membresFile"); if(f) f.click(); },
+  lienequipe(){ copy(lienEquipe(), "Lien d'invitation copié : collez-le dans un mail à vos collègues."); },
+  invitenon(){ delete S.invite; persist(); render(); },
+  rejoindre(){
+    const v = S.invite, p = S.profil, moi = val("j_moi").trim(); if(!v || !p) return; if(!moi){ toast("Indiquez vos initiales."); return; }
+    if(p.type==="equipe" && p.equipe && v.nom && p.equipe!==v.nom) p.hist = (p.hist||[]).concat([{equipe:p.equipe, id:p.equipeId||"", au:todayISO()}]);
+    p.type = "equipe"; p.equipeId = v.id; p.equipe = v.nom||p.equipe||""; 
+    const avant = p.moi; p.membres = (p.membres||[]).filter(m => m!==avant || m===moi); if(!p.membres.includes(moi)) p.membres.unshift(moi); p.moi = moi;
+    if(avant && avant!==moi) S.contribs.forEach(c => { if(c.membre===avant) c.membre = moi; });
+    delete S.invite; touch(); render(); toast("Votre carnet est relié à votre équipe.");
+  },
   bilanzip(){ const sv = UI.stageView!=null?UI.stageView:Math.min(curStage(),stages().length-1); const fs = bilanExportBuild(sv); const u = cpZip(fs); const b = new Blob([u],{type:"application/zip"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "bilan-"+slugFr(stages()[sv],30)+"-"+pseudoFile()+"-"+todayISO()+".zip"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast("Bilan exporté ("+fs.length+" fichiers)."); },
   cpexport(){ const fs = cpExportBuild(); const u = cpZip(fs); const b = new Blob([u],{type:"application/zip"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "dossier-certification-"+todayISO()+".zip"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast("Dossier exporté ("+fs.length+" fichiers)."); },
   cpsugg(el){ const s = suggestions()[parseInt(el.getAttribute("data-i"),10)]; if(!s) return; UI.cpAdd = {siteId:s.siteId, from:"has", bloc:s.bloc, n:s.n, date:todayISO(), ref:shortSent(s.note||s.titre,200), org:"Mon établissement (données HAS)", note:s.note, atteste:false}; UI.tab = "certif"; render(); const t = document.getElementById("cpa_bloc"); if(t && t.scrollIntoView) t.scrollIntoView({behavior:"smooth", block:"center"}); },
@@ -1288,7 +1306,7 @@ function importEquipe(o){
 /* ---------- équipe : chaque médecin envoie ses entrées au référent, qui les rassemble pour le bilan commun ---------- */
 function membreObj(){
   const pr = S.profil;
-  return {kind:"membre_vers_referent", equipeId:pr.equipeId||"", equipe:pr.equipe||"", membre:pr.moi||"", genereLe:todayISO(),
+  return {kind:"membre_vers_referent", equipeId:pr.equipeId||"", equipe:pr.equipe||"", membre:pr.moi||"", ancre:pr.ancre||"", etape:curStage(), genereLe:todayISO(),
     entrees: S.contribs.filter(c => estMien(c) && !["has","kit","equipe","membre"].includes(c.source)).map(c => ({id:c.id, item:c.item, stage:c.stage, date:c.date, membre:c.membre||pr.moi||"", heures:c.heures||"", texte:String(c.texte||"")}))};
 }
 function exportMembre(){
@@ -1300,23 +1318,57 @@ function exportMembre(){
   download("Entrees_"+String(pr.moi).replace(/[^A-Za-z0-9]+/g,"")+"_equipe_"+todayISO()+".json", JSON.stringify(o,null,1));
   toast(o.entrees.length+" entrée(s) enregistrée(s) dans vos téléchargements : envoyez ce fichier à votre référent (sans nom de patient).");
 }
-function importMembre(o){
+/* Ajoute les entrées d'un membre au carnet du référent. Renvoie une phrase de résultat. */
+function ajouterMembre(o){
+  const pr = S.profil, qui = String(o.membre||"").trim().slice(0,12);
+  if(!qui) return "Un fichier sans initiales n'a pas été ajouté : ce médecin doit les indiquer dans son Profil.";
+  if(qui===pr.moi) return "Un fichier porte vos propres initiales ("+qui+") : non ajouté. Chaque médecin doit avoir des initiales différentes.";
+  if(o.equipeId!==pr.equipeId && !confirm("Le fichier de "+qui+(o.equipe?" (« "+String(o.equipe).slice(0,60)+" »)":"")+" vient d'un carnet qui n'est pas encore relié à votre équipe.\n\nEst-ce bien un médecin de votre équipe ? OK pour ajouter ses entrées.")) return "Fichier de "+qui+" non ajouté.";
+  const par = new Map(S.contribs.map(c => [c.id,c])); let add = 0, maj = 0, dup = 0; const n = stages().length, cur = Math.min(curStage(), n-1);
+  /* Cycles réglés différemment : l'étape en cours du membre correspond à celle du référent. */
+  const etape = e => { const st = e.stage|0; return Math.min(Math.max(0, (o.ancre && o.ancre!==pr.ancre && st===o.etape) ? cur : st), n-1); };
+  (o.entrees||[]).forEach(e => { if(!e || !e.id || !ITEM[e.item]) return; const t = String(e.texte||""), d = par.get(e.id);
+    if(d){ if(d.source==="membre" && (d.texte!==t || d.heures!==(e.heures||""))){ d.texte = t; d.heures = e.heures||""; d.date = e.date||d.date; maj++; } else dup++; return; }
+    S.contribs.push({id:e.id, item:e.item, stage:etape(e), date:e.date||todayISO(), membre:e.membre||qui, heures:e.heures||"", preuve:"", texte:t, source:"membre"}); add++; });
+  if(!(pr.membres||[]).includes(qui)) pr.membres = (pr.membres||[]).concat(qui);
+  S.recus = S.recus||{}; const k = "y"+cur; S.recus[k] = S.recus[k]||{}; S.recus[k][qui] = {le:todayISO(), n:(o.entrees||[]).length};
+  return qui+" : "+add+" ajoutée(s)"+(maj?", "+maj+" mise(s) à jour":"")+(dup?", "+dup+" déjà présente(s)":"");
+}
+function importMembres(l){
   const pr = S.profil;
-  if(pr.type!=="equipe" || !pr.equipeId){ toast("Ce fichier vient d'un membre de l'équipe : votre profil doit être de type « Équipe »."); return; }
-  if(o.equipeId!==pr.equipeId){ toast("Ce fichier concerne une autre équipe (identifiant différent). Vérifiez l'identifiant de l'équipe dans « Mon profil »."); return; }
-  const have = new Set(S.contribs.map(c => c.id)); let add = 0, dup = 0; const n = stages().length;
-  (o.entrees||[]).forEach(e => { if(!e || !e.id || !ITEM[e.item]) return; if(have.has(e.id)){ dup++; return; }
-    S.contribs.push({id:e.id, item:e.item, stage:Math.min(Math.max(0,e.stage|0), n-1), date:e.date||todayISO(), membre:e.membre||o.membre||"", heures:e.heures||"", preuve:"", texte:String(e.texte||""), source:"membre"}); add++; });
-  if(o.membre && !(pr.membres||[]).includes(o.membre)){ pr.membres = (pr.membres||[]).concat(o.membre); }
-  touch(); render();
-  toast("Entrées de "+(o.membre||"un membre")+" : "+add+" ajoutée(s) à votre carnet"+(dup?", "+dup+" déjà présente(s)":"")+".");
+  if(!pr || pr.type!=="equipe" || !pr.equipeId){ toast("Ce fichier vient d'un membre d'équipe : votre profil doit être de type « Équipe »."); return; }
+  const r = l.map(ajouterMembre); touch(); render(); toast(r.join(" · "));
+}
+function importMembre(o){ importMembres([o]); }
+async function lireFichiersMembres(files){
+  const ok = [], ko = [];
+  for(const f of files){ try{ const o = JSON.parse(await f.text()); if(o && o.kind==="membre_vers_referent") ok.push(o); else ko.push(f.name); }catch(e){ ko.push(f.name); } }
+  if(ok.length) importMembres(ok);
+  if(ko.length) toast((UI.toast && ok.length ? "Entrées ajoutées. " : "")+"Fichier(s) non reconnu(s) : "+ko.join(", ")+". Demandez au médecin le fichier « Entrees_… » créé par « Enregistrer mes entrées pour mon référent ».");
+}
+/* Invitation : le lien porte l'identifiant (et le nom) de l'équipe, jamais de nom de personne. */
+function idEquipe(v){ v = String(v||"").trim(); const m = v.match(/[?&]equipe=([^&#\s]+)/); if(m){ try{ v = decodeURIComponent(m[1]); }catch(e){ v = m[1]; } } return /^[\w-]{3,60}$/.test(v) ? v : ""; }
+function lienEquipe(){ const pr = S.profil; return location.href.split(/[?#]/)[0]+"?equipe="+encodeURIComponent(pr.equipeId)+(pr.equipe?"&eqnom="+encodeURIComponent(pr.equipe):""); }
+function inviteCard(){
+  const v = S.invite, pr = S.profil; if(!v || !pr) return "";
+  return `<div class="card"><div class="kick">Invitation</div><h3>Rejoindre ${v.nom?"l'équipe « "+esc(v.nom)+" »":"mon équipe"}</h3>
+  <p class="muted">Votre carnet sera relié à celui de votre référent. Vos entrées déjà saisies sont conservées.</p>
+  <label for="j_moi">Mes initiales (différentes de celles de mes collègues)</label><input type="text" id="j_moi" maxlength="6" value="${esc(pr.moi||"")}" placeholder="Ex. PG">
+  <div class="btns"><button class="btn mint" data-act="rejoindre">Rejoindre l'équipe</button><button class="btn ghost" data-act="invitenon">Pas maintenant</button></div></div>`;
+}
+function recusListe(){
+  const pr = S.profil, r = (S.recus||{})["y"+Math.min(curStage(), stages().length-1)]||{}, l = (pr.membres||[]).filter(m => m!==pr.moi);
+  if(!l.length) return "";
+  const nb = l.filter(m => r[m]).length;
+  return `<p style="margin:10px 0 4px"><b>${nb} fichier(s) reçu(s) sur ${l.length}</b></p><div>${l.map(m => r[m] ? `<span class="chip ok">✓ ${esc(m)} · ${esc(fmt(r[m].le))} · ${r[m].n} entrée(s)</span>` : `<span class="chip ko">○ ${esc(m)} · en attente</span>`).join("")}</div>`;
 }
 function equipeCard(){
   if(!S.profil || S.profil.type!=="equipe") return "";
   return `<div class="card"><div class="kick">Équipe</div><h3>Bilan commun de l'équipe</h3>
-  <p class="muted">Un seul bilan d'accréditation est rempli pour toute l'équipe, par le référent. Chaque médecin garde son CFAR Pass et y saisit ce qu'il a fait ; le référent rassemble ensuite les entrées de tous.</p>
-  <div class="entry"><b>Je suis un membre de l'équipe</b><p class="muted" style="margin:2px 0 6px">Enregistrez mes entrées dans un fichier à envoyer à mon référent (aucun nom de patient). Mes initiales (${esc(S.profil.moi||"à indiquer dans Mon profil")}) les identifient dans le bilan commun.</p><div class="btns"><button class="btn small" data-act="membreexport">Enregistrer mes entrées pour mon référent</button></div></div>
-  <div class="entry"><b>Je suis le référent</b><p class="muted" style="margin:2px 0 6px">Chargez le fichier de chaque membre avec le bouton « Charger un fichier de mon expert » ci-dessous : ses entrées rejoignent mon carnet, dans la bonne activité, avec ses initiales. Un fichier déjà chargé n'est pas ajouté deux fois.</p></div></div>`;
+  <p class="muted">Le référent remplit un seul bilan pour toute l'équipe. Chaque médecin note ses actions dans son propre CFAR Pass, puis les lui envoie.</p>
+  <div class="entry"><b>Je suis membre de l'équipe</b><p class="muted" style="margin:2px 0 6px">Créez le fichier de vos entrées (${S.profil.moi?"initiales "+esc(S.profil.moi):"indiquez d'abord vos initiales dans votre Profil"}), puis envoyez-le par mail à votre référent.</p><div class="btns"><button class="btn small" data-act="membreexport">Enregistrer mes entrées pour mon référent</button></div></div>
+  <div class="entry"><b>Je suis le référent</b><p class="muted" style="margin:2px 0 6px">1. Envoyez le lien d'invitation à vos collègues : il relie leur carnet au vôtre.</p><div class="btns"><button class="btn small sec" data-act="lienequipe">Copier le lien d'invitation</button></div>
+  <p class="muted" style="margin:10px 0 6px">2. Chargez les fichiers reçus, un ou plusieurs à la fois. Un fichier renvoyé met à jour ses entrées, sans doublon.</p><input type="file" id="membresFile" accept=".json,application/json" multiple class="sr" tabindex="-1" aria-hidden="true"><div class="btns"><button class="btn small" data-act="membresimport">Charger les fichiers des membres</button></div>${recusListe()}</div></div>`;
 }
 function importExpertFile(o){
   if(o && o.kind==="membre_vers_referent"){ importMembre(o); return; }
@@ -1798,6 +1850,7 @@ function wirePass(){
   const fc = document.getElementById("fm_cp"); if(fc) fc.onchange = () => { const w = document.getElementById("fm_cp_w"); if(w) w.hidden = !fc.checked; };
   const af = document.getElementById("attFile"); if(af) af.onchange = ev => { const fl = ev.target.files[0]; if(!fl) return; const rd = new FileReader(); rd.onload = async () => { try{ const o = await pdfToLines(new Uint8Array(rd.result)); attestRes(parseAttest(o.lines.join("\n"))); }catch(err){ toast("Lecture impossible : "+err.message); } }; rd.readAsArrayBuffer(fl); };
   const qi = document.getElementById("q_item"); if(qi) qi.oninput = () => { UI.qitem = qi.value; const r = document.getElementById("q_res"); if(r) r.innerHTML = searchRes(qi.value); };
+  const mf = document.getElementById("membresFile"); if(mf) mf.onchange = ev => { const l = [...ev.target.files]; if(l.length) lireFichiersMembres(l); };
   const kf = document.getElementById("kitFile"); if(kf) kf.onchange = ev => { const fl = ev.target.files[0]; if(!fl) return; const rd = new FileReader(); rd.onload = () => doImport(String(rd.result)); rd.readAsText(fl); };
   const sb = document.getElementById("cpa_bloc"); if(sb){ sb.onchange = () => { cpCaptureAdd(); UI.cpAdd.n = 1; if(CPPS_BLOCS[UI.cpAdd.bloc-1].actions[0].acc) UI.cpAdd.n = 2; render(); }; const sn = document.getElementById("cpa_n"); if(sn) sn.onchange = () => { cpCaptureAdd(); render(); }; }
   document.querySelectorAll("details[data-cpb]").forEach(d => d.ontoggle = () => { if(d.open) UI.cpb = d.getAttribute("data-cpb"); });
@@ -1806,6 +1859,9 @@ function wirePass(){
 }
 (function initFiness(){ try{ const q = cleanFiness(new URLSearchParams(location.search).get("finess")); if(q && !sites().some(s => s.finess===q)){ const s0 = sites().find(s => !s.finess); if(s0) s0.finess = q; else sites().push({id:uid(), nom:"", finess:q, etab:null, rapport:null}); persist(); } }catch(e){} })();
 
+(function initEquipe(){ try{ const u = new URL(location.href), id = idEquipe(u.searchParams.get("equipe")); if(!id) return;
+  if(S.profil && S.profil.type==="equipe" && S.profil.equipeId===id && S.profil.moi) delete S.invite; else S.invite = {id, nom:String(u.searchParams.get("eqnom")||"").trim().slice(0,60)};
+  persist(); u.searchParams.delete("equipe"); u.searchParams.delete("eqnom"); history.replaceState(null, "", u.href); }catch(e){} })();
 render(); checkVer(); didacMaj(); corrMaj();
 </script>
 </body>
