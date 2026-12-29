@@ -100,7 +100,7 @@
     align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0;
   }
   .expert-name{ font-size:12.5px; font-weight:600; color:#fff; line-height:1.2;}
-  .expert-role{ font-size:10.5px; color:#9db3d1; }
+  .expert-role{ font-size:12px; color:#9db3d1; }
 
   /* ---------- MAIN ---------- */
   .main{ flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -122,12 +122,12 @@
   .card-desc{ font-size:12.5px; color:var(--muted); margin-top:2px; }
 
   table{ width:100%; border-collapse:collapse; font-size:13px; }
-  th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:8px 10px; border-bottom:2px solid var(--border);}
+  th{ text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:8px 10px; border-bottom:2px solid var(--border);}
   td{ padding:10px 10px; border-bottom:1px solid var(--border); vertical-align:middle;}
   tr:last-child td{ border-bottom:none; }
   tr.clickable:hover{ background:#f7f9fc; cursor:pointer; }
 
-  .badge{ display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:700; }
+  .badge{ display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:700; }
   .badge.ok{ background:var(--success-bg); color:var(--success); }
   .badge.warn{ background:var(--warning-bg); color:var(--warning); }
   .badge.danger{ background:var(--danger-bg); color:var(--danger); }
@@ -137,7 +137,7 @@
   select[id^="cas"], #promptVerSel{ font:inherit; font-size:13px; padding:8px 10px; min-height:36px; border:1px solid var(--border); border-radius:8px; background:#fff; color:inherit; max-width:100%; }
   .stepper{ display:flex; align-items:flex-start; gap:0; position:relative; padding-top:22px; }
   .today-marker{ position:absolute; top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; z-index:2; pointer-events:none; }
-  .today-marker .tag{ font-size:9px; font-weight:800; color:#B33A3A; background:#FBEAEA; padding:1px 6px; border-radius:8px; white-space:nowrap; margin-bottom:1px; }
+  .today-marker .tag{ font-size:11px; font-weight:800; color:#B33A3A; background:#FBEAEA; padding:1px 6px; border-radius:8px; white-space:nowrap; margin-bottom:1px; }
   .today-marker .arrow{ color:#B33A3A; font-size:12px; line-height:1; }
   .step{ display:flex; flex-direction:column; align-items:center; flex:1; position:relative; }
   .step .circle{
@@ -149,7 +149,7 @@
   .step .line{ position:absolute; top:9px; left:-50%; width:100%; height:2px; background:#e4e8ee; z-index:0; }
   .step.done .line{ background:var(--teal); }
   .step:first-child .line, .today-marker + .step .line{ display:none; }
-  .step .label{ font-size:9.5px; color:var(--muted); margin-top:5px; text-align:center; max-width:70px; }
+  .step .label{ font-size:11.5px; color:var(--muted); margin-top:5px; text-align:center; max-width:110px; }
 
   .pill-btn{
     border:1px solid var(--border); background:#fff; padding:6px 11px; border-radius:20px; font-size:12px;
@@ -170,8 +170,14 @@
   .pilier-header .name{ font-weight:700; font-size:13.5px; color:var(--navy); }
   .pilier-header .req{ font-size:11.5px; color:var(--muted); }
   .activite-row{ display:flex; align-items:center; justify-content:space-between; padding:9px 14px; border-top:1px solid var(--border); gap:10px; }
-  .activite-row .txt{ font-size:12.8px; }
-  .activite-row .obl-tag{ font-size:10px; font-weight:800; color:var(--warning); margin-left:6px;}
+  .activite-row .txt{ font-size:13.5px; flex:1 1 300px; min-width:0; }
+  .activite-choix{ display:flex; align-items:center; gap:12px; flex-shrink:0; white-space:nowrap; }
+  .autres-activites > summary{ cursor:pointer; padding:10px 14px; border-top:1px solid var(--border); font-size:13px; font-weight:700; color:var(--navy); }
+  .traiter-ligne{ display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:10px 0; border-bottom:1px solid var(--border); }
+  .traiter-ligne:last-of-type{ border-bottom:none; }
+  @media (max-width:1150px){ .activite-row{ flex-wrap:wrap; } .activite-choix{ flex-wrap:wrap; } }
+  #root .content [style*="font-size:11px"], #root .content [style*="font-size:11.5px"], #root .content [style*="font-size:11.8px"]{ font-size:12.5px !important; }
+  .activite-row .obl-tag{ font-size:11px; font-weight:800; color:var(--warning); margin-left:6px;}
   .activite-row .obl-tag[style*="background"]{ color:#fff; padding:1px 7px; border-radius:4px; letter-spacing:.03em; }
   .activite-detail{ padding:10px 14px 14px; border-top:1px dashed var(--border); background:#fbfcfe; }
   .activite-detail textarea{ font-size:12.5px; }
@@ -215,7 +221,7 @@
   }
   .kw-chip.off{ background:#f1f2f5; color:var(--muted); border-color:var(--border); border-style:dashed; }
 
-  .section-label{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--blue); margin:14px 0 6px; }
+  .section-label{ font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--blue); margin:14px 0 6px; }
   .placeholder-card{
     border:1.5px dashed #c7cedb; background:#fbfcfe; border-radius:12px; padding:34px 26px; text-align:center; color:var(--muted);
   }
@@ -232,7 +238,7 @@
     position:fixed; bottom:20px; right:20px; background:var(--navy); color:#fff; padding:11px 18px; border-radius:8px;
     font-size:13px; box-shadow:0 10px 30px rgba(0,0,0,.25); z-index:60;
   }
-  .muted-small{ font-size:11.5px; color:var(--muted); }
+  .muted-small{ font-size:12.5px; color:var(--muted); }
   a.linklike{ color:var(--blue); text-decoration:none; font-weight:600; cursor:pointer;}
   a.linklike:hover{ text-decoration:underline; }
   .flex-between{ display:flex; align-items:center; justify-content:space-between; }
@@ -1006,6 +1012,8 @@ function renderModeEmploiModal(){
           <br/><br/>
           <b>Point important à la création</b> : renseignez la date du dernier bilan d'accréditation validé et le nombre d'accréditations déjà obtenues (y compris le tout premier bilan d'engagement) — c'est ce qui permet à la frise chronologique d'être juste dès le départ.
           <br/><br/>
+          <b>À traiter aujourd'hui</b>, en haut de l'onglet, réunit les retards, les relances à un mois, les mails d'accueil et les analyses d'EIAS à terminer, du plus urgent au moins urgent ; les rappels trimestriels y sont regroupés sur une ligne.
+          <br/><br/>
           La liste des engagés suivis affiche le type (individuel ou équipe), l'étape en cours, le nombre d'EIAS déclarés sur l'année, et le délai avant la prochaine échéance — de quoi repérer les retards en un coup d'œil. Le nom est suivi, quand il est renseigné, du <b>lieu d'exercice</b> (établissement, ville) — repris automatiquement de la colonne « Lieu d'exercice » du SIAM à l'import, ou saisi/corrigé à la main (champ dédié à la création, puis <i>« ✎ Modifier »</i> à côté des coordonnées dans la fiche). Une petite cloche 🔔 peut apparaître à côté d'un engagé pour vous inviter à lui adresser un rappel trimestriel.
           <br/><br/>
           En ouvrant la fiche d'un engagé, vous retrouvez sa frise chronologique, ses coordonnées, une note libre, l'état de ses pré-requis, et — pour une équipe — sa composition. C'est aussi de là que vous accédez directement à son bilan annuel ou à une déclaration d'EIAS le concernant.
@@ -1033,7 +1041,7 @@ function renderModeEmploiModal(){
         ${section("📋 Bilan annuel", `
           <b>Bilan d'accréditation (dernière étape) et antériorité.</b> Il reprend les activités des 3 bilans annuels précédents et celles de l'année en cours (c'est aussi un bilan annuel). Dans l'aperçu, chaque activité n'affiche qu'un extrait : cliquez sur <i>« ▸ lire l'intégralité »</i> pour déplier le texte complet, année par année. Le Word du bilan d'accréditation comporte une <i>« Annexe — antériorité détaillée »</i> avec ces textes intégraux. Le prompt de synthèse demande à l'IA un texte volontairement court et de longueur stable (environ 120-200 mots pour un bilan annuel, 200-320 pour l'accréditation) : pré-requis et faits marquants d'abord, détail omis.
           <br/><br/>
-          <b>Parcours en 5 étapes.</b> <b>1 · Renseigner</b>, avec trois entrées combinables : <b>1a</b> CFAR Pass ou espace engagé (importer ce que l'engagé a rempli) ; <b>1b</b> captures d'écran du SIAM (« Copier la consigne », collez-la avec vos captures dans votre IA, puis collez sa réponse JSON et choisissez le mode : remplir ou compléter) ; <b>1c</b> à la main, en collant le texte du SIAM dans l'activité. <b>2</b> Relire et décider (2a statut de chaque activité, 2b appréciation). <b>3</b> Enregistrer le brouillon ou demander un complément. <b>4</b> Valider. <b>5</b> Archiver et envoyer.
+          <b>Affichage allégé.</b> Chaque pilier montre les activités obligatoires et celles qui contiennent quelque chose ; <i>« Voir les autres activités »</i> déplie les autres. <b>Parcours en 5 étapes.</b> <b>1 · Renseigner</b>, avec trois entrées combinables : <b>1a</b> CFAR Pass ou espace engagé (importer ce que l'engagé a rempli) ; <b>1b</b> captures d'écran du SIAM (« Copier la consigne », collez-la avec vos captures dans votre IA, puis collez sa réponse JSON et choisissez le mode : remplir ou compléter) ; <b>1c</b> à la main, en collant le texte du SIAM dans l'activité. <b>2</b> Relire et décider (2a statut de chaque activité, 2b appréciation). <b>3</b> Enregistrer le brouillon ou demander un complément. <b>4</b> Valider. <b>5</b> Archiver et envoyer.
           <br/><br/>
           <b>Codes couleur des activités</b> : <span style="color:#2F7D5A;font-weight:700;">vert « DÉJÀ RENSEIGNÉ »</span> (déjà présent), <span style="color:#C2610C;font-weight:700;">orange « NOUVEAU »</span> (qui vient d'arriver par import ou capture : ces cases s'ouvrent seules), <span style="color:#B33A3A;font-weight:700;">rouge</span> pour « à améliorer ». Les boutons « Tout refermer / Tout rouvrir / Rouvrir les nouveautés » et « ✓ Marquer comme relues » vous donnent la vue d'ensemble.
           <br/><br/>
@@ -1296,7 +1304,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a24) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a25) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1609,25 +1617,67 @@ function lieuDe(e){
 }
 
 /* ============================ MODULE 0 — ENGAGES ============================ */
+// Le plus urgent d'abord ; même ordre dans Gestion, Bilan et Analyse EIAS. Les dossiers sans échéance à traiter ferment la liste.
+function trierParNom(a,b){ return normalizeSearch(a.nomFamille||a.nom).localeCompare(normalizeSearch(b.nomFamille||b.nom)); }
+function trierParEcheance(a,b){
+  const da = delayStatus(stageDates(a)[a.cycleIndex], a.statutBilan), db = delayStatus(stageDates(b)[b.cycleIndex], b.statutBilan);
+  const na = da.level === "neutral" ? 1 : 0, nb = db.level === "neutral" ? 1 : 0;
+  if (na !== nb) return na - nb;
+  return na === 1 ? trierParNom(a,b) : db.jours - da.jours;
+}
+function badgeDelai(e){
+  const d = delayStatus(stageDates(e)[e.cycleIndex], e.statutBilan);
+  return d.level === "neutral" ? statutBadge(e.statutBilan) : `<span class="badge ${d.level}"><span class="dot"></span>${d.label}</span>`;
+}
+// « À traiter aujourd'hui » : retards, relances, accueils et réponses attendues ; les rappels trimestriels sont regroupés sur une ligne.
+function aTraiterHtml(liste){
+  const urgents = [], rappels = [];
+  liste.forEach(e=>{
+    const meta = STATUT_BILAN_META[e.statutBilan] || {}; if (meta.terminal) return;
+    const d = delayStatus(stageDates(e)[e.cycleIndex], e.statutBilan), m = [], actions = [];
+    if (d.level === "danger" || d.level === "warn") m.push(`<span class="badge ${d.level}">${d.label}</span>`);
+    if (relanceEcheanceDue(e)){ if (d.level === "ok") m.push(`<span class="badge warn">${d.label}</span>`); actions.push(`<button class="btn secondary small" data-mail-relance="${e.id}">⏰ Relancer par mail</button>`); }
+    if (accueilDue(e)){ m.push('<span class="badge neutral">Mail d\'accueil à envoyer</span>'); actions.push(`<button class="btn secondary small" data-mail-accueil="${e.id}">👋 Mail d'accueil</button>`); }
+    if (e.eiasEnCours && e.eiasEnCours.draft && !e.eiasEnCours.draft.complementDemandeLe) m.push('<span class="badge neutral">Analyse EIAS à terminer</span>');
+    if (m.length) urgents.push({ e, m, actions });
+    if (isRappelDue(e)) rappels.push(e);
+  });
+  urgents.sort((x,y)=> trierParEcheance(x.e, y.e));
+  const tout = !!STATE.traiterTout, vus = tout ? urgents : urgents.slice(0,5);
+  const lignes = vus.map(x=>`<div class="traiter-ligne">
+      <div style="min-width:0; flex:1 1 280px;"><b>${escapeHtml(x.e.nom)}</b> <span class="muted-small">${escapeHtml(stagesFor(x.e)[x.e.cycleIndex])}</span><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">${x.m.join("")}</div></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">${x.actions.join("")}<button class="btn small" data-traiter-ouvrir="${x.e.id}">Ouvrir la fiche</button></div>
+    </div>`).join("");
+  return `<div class="card" id="aTraiterCard">
+    <div class="card-title">À traiter aujourd'hui${urgents.length ? ` (${urgents.length})` : ""}</div>
+    ${urgents.length ? lignes : `<div style="margin-top:6px; color:var(--success); font-weight:700; font-size:13.5px;">✓ Rien d'urgent : aucun retard, aucune relance ni accueil en attente.</div>`}
+    ${urgents.length > 5 ? `<div style="margin-top:8px;"><a class="linklike" id="traiterToutBtn">${tout ? "Afficher les 5 premiers" : "Voir les " + (urgents.length-5) + " autres"}</a></div>` : ""}
+    ${rappels.length ? `<details style="margin-top:10px;" id="traiterRappels" ${STATE.traiterRappels?"open":""}><summary style="cursor:pointer; font-size:13px;">🔔 ${rappels.length} rappel${rappels.length>1?"s":""} trimestriel${rappels.length>1?"s":""} à envoyer, sans urgence</summary>
+      <div style="margin-top:6px; display:flex; gap:6px 14px; flex-wrap:wrap;">${rappels.sort(trierParNom).map(e=>`<a class="linklike" data-traiter-ouvrir="${e.id}">${escapeHtml(e.nom)}</a>`).join("")}</div></details>` : ""}
+  </div>`;
+}
+// Tableau « Choisir un engagé » des onglets Bilan et Analyse EIAS.
+function lignesChoix(colonne, libelle){
+  return ENGAGES.filter(e=>e.type!=="membre_equipe").sort(trierParEcheance).map(e=>`
+      <tr class="clickable" data-id="${e.id}">
+        <td><b>${escapeHtml(e.nom)}</b><div class="muted-small">${e.type==="equipe"?"Équipe ("+e.membres.length+")":"Individuel"}</div></td>
+        <td>${stagesFor(e)[e.cycleIndex]}</td><td>${badgeDelai(e)}</td><td>${colonne(e)}</td>
+        <td><a class="linklike">${libelle}</a></td>
+      </tr>`).join("");
+}
+function badgeEias(e){
+  const att = e.type==="equipe" ? eiasAttendus(e.membres.length) : 1, n = getEiasRealises(e, e.cycleIndex);
+  return `<span class="badge ${n>=att?"ok":"warn"}">${n}/${att} EIAS</span>`;
+}
+function badgeAction(e){ const a = dossierProchaineAction(e); return `<span style="color:${a.c}; font-weight:700; font-size:12.5px;">${escapeHtml(a.titre.replace(/ \(brouillon conservé pendant la session\)/,""))}</span>`; }
+
 function renderEngages(){
   // Les membres d'équipe (type "membre_equipe") sont de vrais engagés cherchables, mais ne sont
   // pas suivis (bilan/EIAS) indépendamment de leur équipe : on les exclut de cette liste et du
   // tableau de bord, on les retrouve via la fiche de l'équipe ou le module de recherche.
   const sortBy = STATE.engagesSortBy || "echeance";
-  const sortByEcheance = (a,b)=>{
-    const da = delayStatus(stageDates(a)[a.cycleIndex], a.statutBilan);
-    const db = delayStatus(stageDates(b)[b.cycleIndex], b.statutBilan);
-    const na = da.level === "neutral" ? 1 : 0;
-    const nb = db.level === "neutral" ? 1 : 0;
-    // Statuts "neutres" (validé, terminal...) en fin de liste — rien à traiter dans l'immédiat.
-    if (na !== nb) return na - nb;
-    if (na === 1) return normalizeSearch(a.nomFamille||a.nom).localeCompare(normalizeSearch(b.nomFamille||b.nom));
-    // Le plus de jours de retard (ou le plus proche de l'échéance) d'abord.
-    return db.jours - da.jours;
-  };
-  const sortByNom = (a,b)=> normalizeSearch(a.nomFamille||a.nom).localeCompare(normalizeSearch(b.nomFamille||b.nom));
   const trackedEngages = ENGAGES.filter(e=>e.type!=="membre_equipe")
-    .sort(sortBy==="nom" ? sortByNom : sortByEcheance);
+    .sort(sortBy==="nom" ? trierParNom : trierParEcheance);
   const nbEngages = trackedEngages.length;
   const nbRetard = trackedEngages.filter(e=>{
     const d = delayStatus(stageDates(e)[e.cycleIndex], e.statutBilan);
@@ -1742,9 +1792,8 @@ function renderEngages(){
 
   return `
   ${renderEngageDetail()}
-  ${dashboard}
+  ${aTraiterHtml(trackedEngages)}
   ${searchCard}
-  ${doublonsCard}
   ${teamWizardHtml()}
   <div class="card">
     <div class="card-head">
@@ -1772,6 +1821,8 @@ function renderEngages(){
       <tbody>${rows}</tbody>
     </table>
   </div>
+  ${dashboard}
+  ${doublonsCard}
   ${STATE.showAddEngageModal ? renderAddEngageModal() : ""}
   `;
 }
@@ -2154,14 +2205,17 @@ function renderEngageDetail(){
         <button class="btn secondary small" data-mail-accueil="${e.id}">👋 Mail d'accueil</button>
       <button class="btn secondary small" data-mail-relance="${e.id}">⏰ Mail de relance (échéance)</button>` : ""}
     </div>
-    <div class="muted-small" style="margin-top:6px;">À usage informel — pour relancer ou simplement faire un point, sans changer de statut. L'image est copiée dans le presse-papiers (collez-la avec Ctrl+V dans le mail) et téléchargée en secours, un lien mailto: ne pouvant jamais joindre de fichier automatiquement.</div>
+    <div class="muted-small" style="margin-top:6px;">Ces envois ne changent pas le statut. Point d'étape : l'image de la frise est copiée, collez-la dans le mail (Cmd + V ou Ctrl + V).</div>
 
-    <div class="section-label" style="margin-top:16px;">Procédures pour le bilan</div>
+    <details id="procedures-${e.id}" style="margin-top:16px;" ${STATE.proceduresOuvertes===e.id || suggestedAction(e) || ["information_contradictoire","avis_defavorable"].includes(e.statutBilan) ? "open" : ""}>
+    <summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--navy);">Procédures et situations particulières <span class="muted-small" style="font-weight:400;">(retard persistant, bilan vide, renoncement, retraite, sortie)</span></summary>
+    <div class="section-label" style="margin-top:12px;">Procédures pour le bilan</div>
     <div>${actionDefs.filter(a=>a.group==="cycle" && a.key!=="complement_demande").map(actionBtn).join("")}</div>
     <div class="muted-small" style="margin-top:2px;">Le « complément demandé » se déclenche désormais depuis le bilan lui-même (onglet Bilan, rubrique « 3 · Enregistrer et échanger »).</div>
     <div class="section-label" style="margin-top:12px;">Situations particulières</div>
     <div>${actionDefs.filter(a=>a.group==="special").map(actionBtn).join("")}</div>
     <div class="muted-small" style="margin-top:8px;">Chaque action met à jour le statut affiché dans la frise et ouvre le mail type correspondant dans votre messagerie — toujours modifiable avant envoi.</div>
+    </details>
   `;
 
   const helpOpen = STATE.showActionsHelp;
@@ -2233,9 +2287,10 @@ function renderEngageDetail(){
         ${echeanceBlock}
       </div>
       <div>
-        <div class="section-label">Aller vers</div>
-        <a class="linklike" data-goto-bilan="${e.id}">→ Ouvrir le Bilan annuel de cet engagé</a><br/>
-        <a class="linklike" data-goto-eias="${e.id}">→ Déclarer / analyser un EIAS pour cet engagé</a>
+        ${(()=>{ const pa = dossierProchaineAction(e), deja = [pa.bouton ? pa.cible : "", pa.second ? pa.second.cible : ""], l = [];
+          if (!deja.includes("bilan")) l.push(`<a class="linklike" data-goto-bilan="${e.id}">→ Ouvrir le bilan annuel</a>`);
+          if (!deja.includes("eias")) l.push(`<a class="linklike" data-goto-eias="${e.id}">→ Analyser un EIAS</a>`);
+          return l.length ? `<div class="section-label">Aller vers</div>${l.join("<br/>")}` : ""; })()}
       </div>
     </div>
     ${membresHtml}
@@ -3029,6 +3084,13 @@ function attachEngagesEvents(){
   document.querySelectorAll("tr.clickable").forEach(tr=>{
     tr.onclick = ()=> { setState({ selectedEngageId: tr.getAttribute("data-id") }); scrollToEngageDetail(); };
   });
+  document.querySelectorAll("[data-traiter-ouvrir]").forEach(el=>{ el.onclick = ()=>{ setState({ selectedEngageId: el.getAttribute("data-traiter-ouvrir") }); scrollToEngageDetail(); }; });
+  const traiterToutBtn = document.getElementById("traiterToutBtn");
+  if (traiterToutBtn) traiterToutBtn.onclick = ()=> setState({ traiterTout: !STATE.traiterTout });
+  const traiterRappels = document.getElementById("traiterRappels");
+  if (traiterRappels) traiterRappels.ontoggle = ()=>{ STATE.traiterRappels = traiterRappels.open; };
+  const procDetails = document.getElementById("procedures-" + STATE.selectedEngageId);
+  if (procDetails) procDetails.ontoggle = ()=>{ STATE.proceduresOuvertes = procDetails.open ? STATE.selectedEngageId : null; };
   const closeBtn = document.getElementById("closeEngageBtn");
   if (closeBtn) closeBtn.onclick = ()=> setState({ selectedEngageId:null });
 
@@ -4208,7 +4270,7 @@ function nouveautesBarHtml(e, year){
     <span style="border-left:4px solid #2F7D5A; background:#EAF6EE; padding:2px 8px; margin:0 4px;">déjà renseigné (années précédentes ou saisie antérieure)</span>
     <span style="border-left:4px solid #C2610C; background:#FFF4E5; padding:2px 8px; margin:0 4px;">nouveau (dernière récupération)</span>
     <span style="border-left:4px solid #B33A3A; padding:2px 8px; margin:0 4px;">à améliorer</span>
-    <span style="display:inline-flex; gap:10px; margin-left:8px;"><a class="linklike" id="bilanRefermerToutBtn">Tout refermer</a><a class="linklike" id="bilanRouvrirToutBtn">Tout rouvrir</a></span></div>`;
+    <span style="display:inline-flex; gap:10px; margin-left:8px;"><a class="linklike" id="bilanRefermerToutBtn">Refermer les textes</a><a class="linklike" id="bilanRouvrirToutBtn">Rouvrir les textes</a><a class="linklike" id="bilanToutesBtn">Afficher toutes les activités</a></span></div>`;
   if (!nv.length) return legende;
   return legende + `<div class="badge" style="display:block; white-space:normal; margin-bottom:10px; padding:8px 12px; background:#FFF4E5; border:1px solid #C2610C; color:#8A4408; font-size:12.5px;">
     <b>${nv.length} activité(s) mise(s) à jour par la dernière récupération</b> (en orange, « NOUVEAU »). Relisez-les : la retranscription peut comporter des erreurs.
@@ -4221,15 +4283,11 @@ function renderBilan(){
     // Même filtre que Gestion des engagés : les membres d'équipe ne sont pas suivis
     // indépendamment (pas de bilan propre), les lister ici créerait des doublons et des
     // confusions (un référent, par ex., apparaîtrait aussi séparément de son équipe).
-    const rows = ENGAGES.filter(e=>e.type!=="membre_equipe").map(e=>`
-      <tr class="clickable" data-id="${e.id}">
-        <td><b>${e.nom}</b></td><td>${e.type==="equipe"?"Équipe":"Individuel"}</td><td>${stagesFor(e)[e.cycleIndex]}</td>
-        <td><a class="linklike">Ouvrir le bilan →</a></td>
-      </tr>`).join("");
+    const rows = lignesChoix(badgeAction, "Ouvrir le bilan →");
     return `
     <div class="card">
       <div class="card-title" style="margin-bottom:10px;">Choisir un engagé</div>
-      <table><thead><tr><th>Engagé</th><th>Type</th><th>Étape</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>Engagé</th><th>Étape</th><th>Délai bilan ▾</th><th>Où en est le bilan</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     </div>`;
   }
 
@@ -4287,10 +4345,11 @@ function renderBilan(){
           <div class="muted-small" style="margin-bottom:6px;">Ce qui doit être repris ou précisé sur cette activité (repris tel quel dans le retour adressé à l'engagé) :</div>
           <textarea rows="2" data-justif="${key}" placeholder="Ex. : formuler un axe d'amélioration plus concret, joindre le compte-rendu de RMM, préciser le nombre de réunions...">${escapeHtml((justifs&&justifs[key])||"")}</textarea>
         </div>` : "";
-      return `
+      const utile = a.obligatoire || dejaRenseigne || estNouveau || ante.length || val !== "non_retenue" || aAmeliorer[key] || annotations[key] || (choix !== undefined && choix);
+      return { utile, html: `
       <div class="activite-row"${aAmeliorer[key] ? ' style="border-left:3px solid #B33A3A; padding-left:8px;"' : (estNouveau ? ' style="border-left:3px solid #C2610C; padding-left:8px; background:#FFF4E5;"' : (dejaRenseigne ? ' style="border-left:3px solid #2F7D5A; padding-left:8px; background:#F3FAF5;"' : (ante.length ? ' style="border-left:3px solid #8B7BC8; padding-left:8px;"' : "")))}>
         <div class="txt">${a.nom}${a.obligatoire?'<span class="obl-tag">OBLIGATOIRE</span>':''}${aAmeliorer[key]?'<span class="obl-tag" style="background:#B33A3A;">À AMÉLIORER</span>':''}${ante.length?'<span class="obl-tag" style="background:#5B4B8A;">ANTÉRIORITÉ</span>':''}${estNouveau?'<span class="obl-tag" style="background:#C2610C;">NOUVEAU</span>':(dejaRenseigne?'<span class="obl-tag" style="background:#2F7D5A;">DÉJÀ RENSEIGNÉ</span>':'')}${anteBlock}</div>
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div class="activite-choix">
           <label class="muted-small" style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="Signaler que ce qui a été déclaré pour cette activité doit être repris ou précisé — un champ apparaît ci-dessous pour indiquer quoi ; sera repris dans le message et le retour envoyés à l'engagé, sous « Activités à revoir »">
             <input type="checkbox" data-toimprove="${key}" ${aAmeliorer[key]?"checked":""} /> à améliorer
           </label>
@@ -4316,8 +4375,11 @@ function renderBilan(){
           </select>`;
           })()}
         </div>
-      </div>${detail}${justifBlock}`;
-    }).join("");
+      </div>${detail}${justifBlock}` };
+    });
+    const visibles = acts.filter(x=>x.utile).map(x=>x.html).join(""), autres = acts.filter(x=>!x.utile);
+    const cleAutres = bilanScope(e, year) + "|" + p.id;
+    const actsHtml = visibles + (autres.length ? `<details class="autres-activites" data-autres="${cleAutres}" ${(STATE.bilanAutres||{})[cleAutres]?"open":""}><summary>${visibles ? "Voir les " + autres.length + " autres activités" : "Voir les " + autres.length + " activités"} <span class="muted-small">(rien de renseigné)</span></summary>${autres.map(x=>x.html).join("")}</details>` : "");
     const doneCount = p.activites.filter((a,ai)=>{ const v = statutsEff[p.id+"_"+ai]; return v==="realise" || v==="en_cours"; }).length;
     const totalCount = p.activites.length;
     const pct = totalCount ? Math.round((doneCount/totalCount)*100) : 0;
@@ -4328,7 +4390,7 @@ function renderBilan(){
         <div style="display:flex; justify-content:space-between; font-size:11px; color:#667085; margin-bottom:3px;"><span>${doneCount}/${totalCount} activité(s)</span><span>${pct}%</span></div>
         <div style="background:#EEF0F2; border-radius:6px; height:7px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${barColor}; border-radius:6px; transition:width .3s;"></div></div>
       </div>
-      ${acts}
+      ${actsHtml}
     </div>`;
   }).join("");
 
@@ -5434,6 +5496,9 @@ ${facts.resumeEngage}` : ""}`;
       majOuvertes(o=>{ o[key] = !etaitOuvert; });
     };
   });
+  document.querySelectorAll("[data-autres]").forEach(d=>{ d.ontoggle = ()=>{ STATE.bilanAutres = STATE.bilanAutres || {}; STATE.bilanAutres[d.getAttribute("data-autres")] = d.open; }; });
+  const toutesBtn = document.getElementById("bilanToutesBtn");
+  if (toutesBtn) toutesBtn.onclick = ()=>{ const l = [...document.querySelectorAll("[data-autres]")], ouvrir = l.some(d=>!d.open); l.forEach(d=>{ d.open = ouvrir; }); toutesBtn.textContent = ouvrir ? "Masquer les activités vides" : "Afficher toutes les activités"; };
   const refermerBtn = document.getElementById("bilanRefermerToutBtn");
   const toutesCles = ()=> PILIERS.reduce((acc,p)=> acc.concat(p.activites.map((a,ai)=>p.id+"_"+ai)), []);
   if (refermerBtn) refermerBtn.onclick = ()=> majOuvertes(o=>{ toutesCles().forEach(k=>{ o[k] = false; }); });
@@ -5492,16 +5557,12 @@ function renderEias(){
     // Même filtre que Gestion des engagés et le Bilan : un membre d'équipe ne déclare pas
     // d'EIAS en son nom propre (c'est l'équipe qui les compte), l'inclure ici doublonnerait
     // les référents (déjà comptés via leur équipe) et exposerait à des dossiers perdus.
-    const rows = ENGAGES.filter(e=>e.type!=="membre_equipe").map(e=>`
-      <tr class="clickable" data-id="${e.id}">
-        <td><b>${e.nom}</b></td><td>${e.type==="equipe"?"Équipe":"Individuel"}</td>
-        <td>${e.eiasEnCours ? (e.eiasEnCours.draft && e.eiasEnCours.draft.complementDemandeLe ? '<span class="badge warn">En attente de l\'engagé (complément demandé le ' + escapeHtml(e.eiasEnCours.draft.complementDemandeLe) + ')</span>' : '<span class="badge warn">Analyse en cours non validée</span>') : '<span class="muted-small">—</span>'}</td>
-        <td><a class="linklike">Analyser un EIAS →</a></td>
-      </tr>`).join("");
+    const travail = e=> badgeEias(e) + (e.eiasEnCours ? (e.eiasEnCours.draft && e.eiasEnCours.draft.complementDemandeLe ? ' <span class="badge warn">En attente de l\'engagé (complément demandé le ' + escapeHtml(e.eiasEnCours.draft.complementDemandeLe) + ')</span>' : ' <span class="badge warn">Analyse en cours non validée</span>') : "");
+    const rows = lignesChoix(travail, "Analyser un EIAS →");
     return `
     <div class="card">
       <div class="card-title" style="margin-bottom:10px;">Choisir un engagé</div>
-      <table><thead><tr><th>Engagé</th><th>Type</th><th>Travail en cours</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>Engagé</th><th>Étape</th><th>Délai bilan ▾</th><th>EIAS de l'année</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     </div>
     ${dashboardEiasHtml()}
     <div class="card" style="text-align:center;">
