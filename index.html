@@ -798,6 +798,9 @@ let FACTURATION_INFO_STORE = { GOACFAR000: blankFacturationInfo(), exp2: blankFa
 let FACTURATION = [];
 let FACTURATION_INFO = blankFacturationInfo();
 
+// Case « À facturer » décochée (l.reporte) : la ligne reste en attente, hors facture, annexe et totaux,
+// et demeure dans la liste après l'export. Le dossier de l'engagé n'est jamais touché.
+function lignesAFacturer(){ return FACTURATION.filter(l=>!l.reporte); }
 function montantLigne(l){
   if (!l.accepte) return 0;
   if (l.type === "eias") return REGLES_GESTION.tarifEias;
@@ -1124,9 +1127,13 @@ function renderModeEmploiModal(){
         `)}
 
         ${section("💶 Facturation", `
+          <b>Moins de 5 EIAS</b> : 5 EIAS acceptés restent le minimum habituel, mais l'export n'est jamais bloqué. Vous pouvez donc facturer avant la clôture du 31/12, même avec un seul EIAS ou un seul bilan.
+          <br/><br/>
+          <b>Choisir ce qui part sur la facture</b> : décochez <i>« À facturer »</i> sur un EIAS ou un bilan que vous ne voulez pas facturer maintenant (par exemple un EIAS que l'engagé va réécrire). Il sort de la facture, de l'annexe et des totaux, reste en attente pour la prochaine facture, et le dossier de l'engagé ne change pas. <i>« Supprimer »</i>, au contraire, retire aussi l'EIAS du dossier.
+          <br/><br/>
           Les EIAS et bilans validés y apparaissent automatiquement dès lors que leur numéro SIAM a été renseigné au moment de la validation — pensez-y systématiquement, c'est la seule condition.
           <br/><br/>
-          <b>Annexe à la note d'honoraires.</b> L'export (Excel de la facture et Word de l'annexe) regroupe les lignes par équipe ou engagé. Pour chaque équipe, l'annexe indique le nombre de bilans et d'EIAS traités, et sous chaque bilan d'équipe le nombre d'EIAS validés (plafond 10) avec le montant correspondant. Cela permet à la comptabilité de rapprocher l'annexe de la facture. Les lignes sont remises à zéro après l'export.
+          <b>Annexe à la note d'honoraires.</b> L'export (Excel de la facture et Word de l'annexe) regroupe les lignes par équipe ou engagé. Pour chaque équipe, l'annexe indique le nombre de bilans et d'EIAS traités, et sous chaque bilan d'équipe le nombre d'EIAS validés (plafond 10) avec le montant correspondant. Cela permet à la comptabilité de rapprocher l'annexe de la facture. Après l'export, les lignes facturées sont retirées et les lignes non cochées restent.
         `)}
 
         ${section("✅ À retenir absolument", `
@@ -1304,7 +1311,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a25) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a27) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -7023,6 +7030,7 @@ function attachEiasEvents(){
           if (ligne){
             ligne.theme = d.titre || "(sans titre)";
             ligne.numeroSiam = d.numeroSiam || "";
+            if (ligne.reporte) ligne.date = TODAY.toISOString().slice(0,10); // rédigé à nouveau : c'est cette validation qui sera facturée
           }
         }
         e.eiasEnCours = null;
@@ -9751,8 +9759,9 @@ function migrerLignesBilan(){
 function renderFacturation(){
   migrerLignesBilan();
   const info = FACTURATION_INFO;
-  const eiasLines = FACTURATION.filter(l=>l.type==="eias");
-  const bilanLines = FACTURATION.filter(l=>l.type==="bilan");
+  const aFacturer = lignesAFacturer(), reportees = FACTURATION.length - aFacturer.length;
+  const eiasLines = aFacturer.filter(l=>l.type==="eias");
+  const bilanLines = aFacturer.filter(l=>l.type==="bilan");
   const eiasAcceptes = eiasLines.filter(l=>l.accepte);
   const eiasRefuses = eiasLines.filter(l=>!l.accepte);
   const totalEias = eiasAcceptes.length * REGLES_GESTION.tarifEias;
@@ -9820,13 +9829,15 @@ function renderFacturation(){
         <div class="muted-small">Total à régler</div>
       </div>
     </div>
-    ${(()=>{ const k = FACTURATION.length===0 ? PALETTE_ETAT.todo : (seuilOk ? PALETTE_ETAT.done : PALETTE_ETAT.wait); const msg = FACTURATION.length===0 ? "Rien à facturer pour l'instant : les lignes apparaissent automatiquement à la validation d'un EIAS ou d'un bilan (avec son numéro SIAM)." : (seuilOk ? "Seuil atteint (" + eiasAcceptes.length + " EIAS acceptés, 5 minimum) : vous pouvez exporter la facture ci-dessous." : "Pas encore facturable : 5 EIAS acceptés au minimum (" + eiasAcceptes.length + "/5 pour l'instant)."); return `<div style="margin-top:14px; background:${k.bg}; color:${k.c}; border:1px solid ${k.c}; border-radius:8px; padding:8px 12px; font-weight:700; font-size:13px;">${msg}</div>`; })()}
+    ${(()=>{ const k = FACTURATION.length===0 ? PALETTE_ETAT.todo : (seuilOk ? PALETTE_ETAT.done : PALETTE_ETAT.wait); const msg = FACTURATION.length>0 && !aFacturer.length ? "Aucune ligne cochée : cochez au moins une ligne à facturer dans le tableau ci-dessous." : FACTURATION.length===0 ? "Rien à facturer pour l'instant : les lignes apparaissent automatiquement à la validation d'un EIAS ou d'un bilan (avec son numéro SIAM)." : (seuilOk ? "Seuil atteint (" + eiasAcceptes.length + " EIAS acceptés, 5 minimum) : vous pouvez exporter la facture ci-dessous." : "Moins de 5 EIAS acceptés (" + eiasAcceptes.length + "/5) : c'est sous le minimum habituel, mais l'export reste possible, notamment pour facturer avant la clôture du 31/12."); return `<div style="margin-top:14px; background:${k.bg}; color:${k.c}; border:1px solid ${k.c}; border-radius:8px; padding:8px 12px; font-weight:700; font-size:13px;">${msg}</div>`; })()}
+    ${reportees ? `<div class="muted-small" style="margin-top:8px;">${reportees} ligne${reportees>1?"s":""} non cochée${reportees>1?"s":""} : hors facture, gardée${reportees>1?"s":""} pour une prochaine période.</div>` : ""}
   </div>`;
 
   const rows = FACTURATION.map(l=>{
     const montant = montantLigne(l);
     return `
-    <tr>
+    <tr${l.reporte ? ' style="background:#F6F7F9; color:var(--muted);"' : ""}>
+      <td><label style="display:flex; justify-content:center; padding:6px; cursor:pointer;"><input type="checkbox" data-a-facturer="${l.id}" ${l.reporte?"":"checked"} aria-label="À facturer : ${escapeHtml(l.theme||"")}" style="width:18px; height:18px;" /></label></td>
       <td>${l.type==="eias" ? "EIAS" : "Bilan"}</td>
       <td>${escapeHtml(l.engageNom)}</td>
       <td>${escapeHtml(l.theme||"")}${l.type==="bilan" && ((l.nbMembres||1)>1 || typeof l.nbEias==="number") ? `<div class="muted-small" style="margin-top:3px;">EIAS validés de l'équipe : <input type="number" min="0" data-nbeias-ligne="${l.id}" value="${typeof l.nbEias==="number" ? l.nbEias : unitesBilan(l)}" style="width:56px; padding:2px 4px;" /> (plafond ${REGLES_GESTION.effectifBilanPlafond})</div>` : ""}</td>
@@ -9838,7 +9849,7 @@ function renderFacturation(){
           <option value="refuse" ${!l.accepte?"selected":""}>Refusé</option>
         </select>
       </td>
-      <td><b>${montant} €</b></td>
+      <td>${l.reporte ? `<span class="badge neutral">Reporté</span>` : `<b>${montant} €</b>`}</td>
       <td><a class="linklike" data-delete-ligne="${l.id}" style="color:var(--danger); font-size:11.5px;">Supprimer</a></td>
     </tr>`;
   }).join("");
@@ -9846,8 +9857,8 @@ function renderFacturation(){
   const table = `
   <div class="card">
     <div class="card-title" style="margin-bottom:10px;">Détail des EIAS et bilans validés</div>
-    ${FACTURATION.length ? `<table>
-      <thead><tr><th>Type</th><th>Engagé</th><th>Thème / bilan</th><th>N° SIAM</th><th>Date</th><th>Statut</th><th>Montant</th><th></th></tr></thead>
+    ${FACTURATION.length ? `<div class="muted-small" style="margin-bottom:8px;">Décochez une ligne pour la laisser hors de cette facture : elle reste ici pour la prochaine, et le dossier de l'engagé ne change pas. <a class="linklike" id="facturerToutBtn">${reportees ? "Tout cocher" : "Tout décocher"}</a></div><table>
+      <thead><tr><th>À facturer</th><th>Type</th><th>Engagé</th><th>Thème / bilan</th><th>N° SIAM</th><th>Date</th><th>Statut</th><th>Montant</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>` : `<div class="muted-small">Aucun EIAS ni bilan validé pour l'instant sur cette période — les lignes apparaissent automatiquement à la validation d'un EIAS ou d'un bilan.</div>`}
   </div>`;
@@ -9855,8 +9866,8 @@ function renderFacturation(){
   const exportCard = `
   <div class="card">
     <div class="card-title" style="margin-bottom:8px;">Export</div>
-    <div class="muted-small" style="margin-bottom:12px;"><b>Ces lignes ne sont conservées que pendant la session</b> : exportez la facture (ci-dessous) ou sauvegardez votre .json avant de fermer le navigateur. Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. L'export remet ensuite le compteur à zéro pour la période suivante.</div>
-    <button class="btn" id="exportFacturationBtn" ${FACTURATION.length===0?"disabled":""}>📤 Exporter la facture et l'annexe (et remettre à zéro)</button>
+    <div class="muted-small" style="margin-bottom:12px;"><b>Ces lignes ne sont conservées que pendant la session</b> : exportez la facture (ci-dessous) ou sauvegardez votre .json avant de fermer le navigateur. Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. L'export retire ensuite les lignes facturées ; les lignes non cochées restent pour la période suivante.</div>
+    <button class="btn" id="exportFacturationBtn" ${aFacturer.length===0?"disabled":""}>📤 Exporter la facture et l'annexe (${aFacturer.length} ligne${aFacturer.length>1?"s":""})</button>
   </div>`;
 
   return `
@@ -9910,6 +9921,11 @@ function attachFacturationEvents(){
     toast("Tarifs de facturation mis à jour.");
   };
 
+  document.querySelectorAll("[data-a-facturer]").forEach(c=>{
+    c.onchange = ()=>{ const l = FACTURATION.find(x=>x.id===c.getAttribute("data-a-facturer")); if (!l) return; if (c.checked) delete l.reporte; else l.reporte = true; render(); };
+  });
+  const facturerToutBtn = document.getElementById("facturerToutBtn");
+  if (facturerToutBtn) facturerToutBtn.onclick = ()=>{ const cocher = FACTURATION.some(l=>l.reporte); FACTURATION.forEach(l=>{ if (cocher) delete l.reporte; else l.reporte = true; }); render(); };
   document.querySelectorAll("[data-toggle-accepte]").forEach(sel=>{
     sel.onchange = ()=>{
       const l = FACTURATION.find(x=>x.id===sel.getAttribute("data-toggle-accepte"));
@@ -9923,7 +9939,7 @@ function attachFacturationEvents(){
       if (idx < 0) return;
       const ligne = FACTURATION[idx];
       if (ligne.type === "eias"){
-        const ok = window.confirm("Supprimer cette ligne de facturation EIAS ?\n\nCela retirera aussi ce cas du dossier de l'engagé et le retirera du compteur d'EIAS de l'année — comme si cette analyse n'avait jamais été validée.");
+        const ok = window.confirm("Supprimer cette ligne de facturation EIAS ?\n\nCela retirera aussi ce cas du dossier de l'engagé et le retirera du compteur d'EIAS de l'année — comme si cette analyse n'avait jamais été validée.\n\nPour la laisser seulement hors de cette facture, annulez et décochez « À facturer ».");
         if (!ok) return;
         const e = ENGAGES.find(x=>x.id===ligne.engageId);
         if (e){
@@ -9956,15 +9972,18 @@ function attachFacturationEvents(){
 
   const exportBtn = document.getElementById("exportFacturationBtn");
   if (exportBtn) exportBtn.onclick = ()=>{
+    const facturees = lignesAFacturer(); if (!facturees.length) return;
+    const restent = FACTURATION.length - facturees.length;
     exportFacturationExcel();
     exportFacturationWord();
-    const ok = window.confirm("La facture et son annexe ont été téléchargées.\n\nConfirmer l'export : le compteur va être remis à zéro pour la période suivante (les lignes actuelles ne seront plus dans l'appli — conservez les fichiers téléchargés).");
+    const ok = window.confirm("La facture et son annexe ont été téléchargées.\n\nConfirmer l'export : les " + facturees.length + " ligne(s) facturée(s) vont être retirées de l'appli (conservez les fichiers téléchargés)." + (restent ? "\n\n" + restent + " ligne(s) non cochée(s) restent en attente pour une prochaine facture." : ""));
     if (!ok) return;
-    FACTURATION.length = 0;
+    // On modifie le tableau sur place : FACTURATION_STORE pointe sur le même objet.
+    for (let i = FACTURATION.length-1; i >= 0; i--) if (facturees.includes(FACTURATION[i])) FACTURATION.splice(i,1);
     // Incrémente le numéro de facture (2026/00 -> 2026/01, sans hypothèse sur le format exact)
     const m = (FACTURATION_INFO.numeroFacture||"").match(/^(.*?)(\d+)$/);
     if (m) FACTURATION_INFO.numeroFacture = m[1] + String(parseInt(m[2],10)+1).padStart(m[2].length,"0");
-    toast("Facture exportée — compteur remis à zéro.");
+    toast(restent ? "Facture exportée — " + restent + " ligne(s) en attente pour la prochaine." : "Facture exportée — compteur remis à zéro.");
     render();
   };
 }
@@ -9972,8 +9991,8 @@ function attachFacturationEvents(){
 function exportFacturationExcel(){
   if (!window.XLSX){ toast("Générateur Excel indisponible (connexion internet nécessaire pour charger la librairie XLSX)."); return; }
   const info = FACTURATION_INFO;
-  const eiasLines = FACTURATION.filter(l=>l.type==="eias");
-  const bilanLines = FACTURATION.filter(l=>l.type==="bilan");
+  const eiasLines = lignesAFacturer().filter(l=>l.type==="eias");
+  const bilanLines = lignesAFacturer().filter(l=>l.type==="bilan");
   const eiasAcceptes = eiasLines.filter(l=>l.accepte).length;
   const eiasRefuses = eiasLines.filter(l=>!l.accepte).length;
   const nbBilans = bilanLines.filter(l=>l.accepte).reduce((s,l)=> s + unitesBilan(l), 0);
@@ -10002,7 +10021,7 @@ function exportFacturationExcel(){
   set("A17", "Date d'emission : ");
   set("B17", fmtDate(TODAY));
   set("A18", "*Vos factures doivent être adressées au CFAR mensuellement ");
-  set("A19", "La facturation doit être faite avec 5 EIAS acceptés au minimum.");
+  set("A19", "La facturation doit être faite avec 5 EIAS acceptés au minimum" + (eiasAcceptes < 5 ? ", sauf clôture comptable de fin d'année." : "."));
   set("A21", 'Saisir les champs "nombre" EIAS et Bilans');
   set("A22", "Nombre d'EIAS acceptés"); set("B22", "Prix unitaire"); set("C22", "Total EIAS");
   set("A23", eiasAcceptes); set("B23", REGLES_GESTION.tarifEias); ws["C23"] = { t:"n", f:"A23*B23" };
@@ -10030,7 +10049,7 @@ function exportFacturationExcel(){
 function exportFacturationWord(){
   const info = FACTURATION_INFO;
   const byEngage = {};
-  FACTURATION.forEach(l=>{
+  lignesAFacturer().forEach(l=>{
     if (!byEngage[l.engageId]) byEngage[l.engageId] = { nom:l.engageNom, engageId:l.engageId, eias:[], bilans:[] };
     if (l.type==="eias") byEngage[l.engageId].eias.push(l); else byEngage[l.engageId].bilans.push(l);
   });
@@ -10062,7 +10081,7 @@ function exportFacturationWord(){
     }).join("");
     return `<div style="margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid #ccc;"><p><b>${blockHeader(g)}</b></p>${synth}${eiasHtml}${bilansHtml}</div>`;
   }).join("");
-  const tB = FACTURATION.filter(l=>l.type!=="eias").length, tE = FACTURATION.length - tB;
+  const tB = lignesAFacturer().filter(l=>l.type!=="eias").length, tE = lignesAFacturer().length - tB;
 
   const bodyHtml = `
     <h1 style="color:#1F3864; font-size:16pt; border-bottom:2px solid #1F3864; padding-bottom:8px;">Annexe à la note d'honoraires « Expertise Accréditation »</h1>
