@@ -512,6 +512,20 @@ const COURRIERS_DEFAUT = {
     vars: { lien:"lien vers CFAR Pass (avec le N° FINESS de l'engagé s'il est renseigné)", expert:"votre nom" },
     note: "Envoyé depuis la fiche de l'engagé (bouton « Inviter à CFAR Pass »). Le lien ne contient aucun nom."
   },
+  accueil_engage: {
+    label: "Mail d'accueil (nouvel engagé ou nouvelle équipe)",
+    subject: "Bienvenue dans l'accréditation CFAR — votre expert à vos côtés",
+    body: "Bonjour,\n\nJe suis {{expert}}, votre expert au CFAR pour votre accréditation. Bienvenue dans le dispositif !\n\nVotre premier bilan est à adresser à l'organisme agréé (OA) avant le {{echeance}}. Pour qu'il soit validé, il faut avoir répondu à l'ensemble des pré-requis :\n{{prerequis}}\n\nUn conseil : n'attendez pas la dernière minute. Mieux vaut alimenter vos activités et déclarer vos EIAS au fil de l'eau, dès qu'ils se présentent : le bilan se rédige alors en quelques minutes.\n\nPour vous y aider, le CFAR met à votre disposition CFAR Pass, un outil gratuit qui fonctionne dans votre navigateur (téléphone ou ordinateur), sans installation. Il est encore en phase de test : vos retours sont les bienvenus. Il propose un « fil rouge » de questions, un carnet de preuves, un bilan prêt à recopier dans le SIAM et le suivi de votre certification périodique.\nOuvrir CFAR Pass : {{lien}}\n\nJe reste disponible par mail ou par téléphone pour toute question : n'hésitez pas à me contacter.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
+    vars: { engage:"nom de l'engagé", echeance:"date d'échéance du bilan", prerequis:"liste des pré-requis de l'année", lien:"lien vers CFAR Pass", expert:"votre nom" },
+    note: "Proposé à la création d'une équipe ou à la prise en charge d'un nouvel engagé (bilan d'accréditation 1) ; toujours disponible depuis la fiche de l'engagé."
+  },
+  relance_echeance: {
+    label: "Mail de relance avant l'échéance du bilan",
+    subject: "Votre bilan d'accréditation : échéance le {{echeance}}",
+    body: "Bonjour,\n\nUn rappel amical : l'échéance de votre bilan d'accréditation est fixée au {{echeance}} ({{delai}}).\n\nLe bilan est à adresser à l'organisme agréé (OA) une fois l'ensemble des pré-requis remplis :\n{{prerequis}}\n\nÀ ce jour, {{eiasFaits}} EIAS sur {{eias}} attendus sont déclarés. Ce travail peut déjà être fait sans attendre les derniers jours : déclarez vos EIAS restants et complétez vos activités dès maintenant. CFAR Pass ({{lien}}) vous aide à préparer le bilan à recopier dans le SIAM.\n\nJe reste disponible par mail ou par téléphone pour toute question.\n\nCordialement.\nVotre Expert au CFAR : {{expert}}",
+    vars: { engage:"nom de l'engagé", echeance:"date d'échéance du bilan", delai:"dans N jours / dépassée depuis N jours", prerequis:"liste des pré-requis de l'année", eiasFaits:"EIAS déclarés", eias:"EIAS attendus", lien:"lien vers CFAR Pass", expert:"votre nom" },
+    note: "Signalé par ⏰ un mois avant l'échéance du bilan ; toujours disponible depuis la fiche de l'engagé."
+  },
   espace_engage_intro: {
     label: "Espace engagé — texte d'accueil",
     subject: "",
@@ -584,6 +598,37 @@ function eiasAttendus(effectif){
 }
 
 function daysBetween(d1, d2){ return Math.floor((d2 - new Date(d1)) / 86400000); }
+
+// Mail d'accueil et mail de relance (échéance). Comme le rappel trimestriel, ce sont des signaux
+// (🔔 👋 ⏰) affichés quand l'expert ouvre l'application : aucun envoi automatique sans serveur.
+function prerequisTexte(e){
+  const att = e.type==="equipe" ? eiasAttendus(e.membres.length) : 1;
+  return PILIERS.map(p=>"• " + p.nom + " : " + p.req).join("\n") + "\n• EIAS : " + att + " déclaré" + (att>1?"s":"") + " et analysé" + (att>1?"s":"") + " sur l'année" + (e.type==="equipe" ? " pour l'équipe" : "");
+}
+function joursAvantEcheance(e){
+  let ech; try{ ech = stageDates(e)[e.cycleIndex]; }catch(err){ return null; }
+  if (!ech || isNaN(new Date(ech).getTime())) return null;
+  return -daysBetween(ech, TODAY);
+}
+function echeanceIso(e){ try{ const ech = stageDates(e)[e.cycleIndex]; return ech && !isNaN(new Date(ech).getTime()) ? new Date(ech).toISOString().slice(0,10) : ""; }catch(err){ return ""; } }
+// Relance due : à un mois de l'échéance (ou échéance dépassée), tant que le bilan n'est pas validé et que la relance n'a pas été envoyée pour cette échéance.
+function relanceEcheanceDue(e){
+  if (!e || e.type === "membre_equipe") return false;
+  if ((STATUT_BILAN_META[e.statutBilan] || {}).terminal) return false;
+  if (isBilanValidated(e, e.cycleIndex)) return false;
+  const j = joursAvantEcheance(e);
+  if (j === null || j > 31) return false;
+  return e.lastRelanceEcheance !== echeanceIso(e);
+}
+function accueilDue(e){ return !!(e && e.type !== "membre_equipe" && e.accueilAPropose); }
+function mailAccueilPour(e){
+  return renderCourrier("accueil_engage", { engage:e.nom, expert:STATE.currentExpert.name, echeance:fmtDate(stageDates(e)[e.cycleIndex]), prerequis:prerequisTexte(e), lien:passLinkFor(e) });
+}
+function mailRelancePour(e){
+  const j = joursAvantEcheance(e), att = e.type==="equipe" ? eiasAttendus(e.membres.length) : 1;
+  const delai = j === null ? "" : j === 0 ? "aujourd'hui" : j > 0 ? "dans " + j + " jour" + (j>1?"s":"") : "dépassée depuis " + (-j) + " jour" + (j<-1?"s":"");
+  return renderCourrier("relance_echeance", { engage:e.nom, expert:STATE.currentExpert.name, echeance:fmtDate(stageDates(e)[e.cycleIndex]), delai, prerequis:prerequisTexte(e), eiasFaits:getEiasRealises(e, e.cycleIndex), eias:att, lien:passLinkFor(e) });
+}
 
 // Rappel trimestriel : pas de vrai déclenchement automatique possible sans serveur (l'appli ne
 // tourne que lorsque l'expert l'ouvre), donc on matérialise plutôt un signal — "c'est le moment
@@ -1032,6 +1077,10 @@ function renderModeEmploiModal(){
           <br/><br/>
           Vous pouvez adresser tout ou partie du didacticiel à un engagé (sélection libre par activité), en complément ou à la place de l'espace engagé complet.
           <br/><br/>
+          <b>Mail d'accueil et mail de relance.</b> Dans la fiche d'un engagé, deux boutons ouvrent un mail pré-rédigé, toujours modifiable avant envoi : <i>« 👋 Mail d'accueil »</i> (présentation, pré-requis, CFAR Pass, votre disponibilité par mail ou téléphone) et <i>« ⏰ Mail de relance (échéance) »</i> (rappel de l'échéance, des pré-requis et de l'envoi du bilan à l'OA, sans attendre le dernier moment). Comme la cloche 🔔 du rappel trimestriel, l'application signale : 👋 un mail d'accueil à envoyer à la création d'une équipe ou à la prise en charge d'un nouvel engagé (bilan d'accréditation 1), et ⏰ un mail de relance un mois avant l'échéance du bilan. Ce sont des signaux affichés à l'ouverture : rien n'est envoyé automatiquement. Les deux textes se modifient dans <i>« ✎ Modifier les modèles de courriers »</i>.
+          <br/><br/>
+          <b>Si Claude affiche « En pause ».</b> Ce message vient des mesures de protection de Claude, qui peuvent se déclencher à tort sur une conversation ordinaire. Cliquez sur <i>« Modifier et réessayer »</i>. Si cela se répète, vérifiez les <i>instructions personnalisées</i> de votre compte Claude (consignes générales de vérification des faits, de non-hallucination ou de biais de confirmation) : elles peuvent entrer en conflit avec le prompt du Kit. Retirez-les, ou utilisez une conversation sans ces instructions.
+          <br/><br/>
           <b>Modèles de courriers (administrateur).</b> Dans l'onglet Didacticiel, <i>« ✎ Modifier les modèles de courriers »</i> donne accès à tous les courriers de l'application : message de bilan à l'engagé, envoi du complément demandé (JSON), complément demandé, bilan validé, point sur la frise, point trimestriel, ressources du didacticiel, retour sur un EIAS, mails d'actions (bilan validé, complément demandé...) et texte d'accueil de l'espace engagé. Chaque modèle comporte des variables entre doubles accolades (ex. <code>{{etape}}</code>, <code>{{expert}}</code>), listées sous le champ et remplacées à l'envoi ; <i>« ↺ Rétablir le modèle d'origine »</i> annule vos retouches. Vos changements s'appliquent immédiatement ; pour les diffuser à tous les experts, utilisez <i>« 💾 Exporter l'application mise à jour »</i> puis déposez le fichier sur GitHub. Chaque mail reste de toute façon modifiable dans la messagerie, et le message de bilan reste modifiable engagé par engagé avant envoi.
         `)}
 
@@ -1214,7 +1263,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 28/12/2026 (a14) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a15) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -1433,7 +1482,7 @@ function surchargesBilan1(dateBilan){
 function creerEquipeDepuisEngages(nom, mode, lieu, finess, ids, referentId, dateCreation, dateBilan){
   const equipeId = newEngageId("e");
   const equipe = Object.assign({ id:equipeId, type:"equipe", nom:nom, modeExercice:mode || "Non précisé", lieuExercice:lieu || "", finess:finess || "",
-    dateEntree: dateCreation || TODAY.toISOString().slice(0,10), membres:[] }, blankIndividuelFields(), { accreditationCount:0, dateDerniereAccreditation:null, cycleIndex:0 });
+    dateEntree: dateCreation || TODAY.toISOString().slice(0,10), membres:[] }, blankIndividuelFields(), { accreditationCount:0, dateDerniereAccreditation:null, cycleIndex:0, accueilAPropose:true });
   // Le compteur démarre à la date de création officielle (SIAM) ; l'échéance du bilan d'accréditation 1 suit la date indiquée.
   if (dateBilan && dateBilan !== equipe.dateEntree){
     equipe.echeanceOverrides = surchargesBilan1(dateBilan);
@@ -1598,7 +1647,7 @@ function renderEngages(){
     const delayBadge = delay.level === "neutral" ? statutBadge(e.statutBilan) : `<span class="badge ${delay.level}"><span class="dot"></span>${delay.label}</span>`;
     return `
       <tr class="clickable" data-id="${e.id}">
-        <td><b>${e.nom}</b>${lieuDe(e) ? ` <span class="muted-small">— ${escapeHtml(lieuDe(e))}</span>` : ""}${isRappelDue(e) ? ' <span title="Rappel trimestriel dû" style="cursor:default;">🔔</span>' : ''}<div class="muted-small">${e.modeExercice}</div></td>
+        <td><b>${e.nom}</b>${lieuDe(e) ? ` <span class="muted-small">— ${escapeHtml(lieuDe(e))}</span>` : ""}${isRappelDue(e) ? ' <span title="Rappel trimestriel dû" style="cursor:default;">🔔</span>' : ''}${accueilDue(e) ? ' <span title="Mail d\'accueil à envoyer" style="cursor:default;">👋</span>' : ''}${relanceEcheanceDue(e) ? ' <span title="Échéance du bilan dans moins d\'un mois : mail de relance à envoyer" style="cursor:default;">⏰</span>' : ''}<div class="muted-small">${e.modeExercice}</div></td>
         <td>${e.type==="equipe"? "Équipe ("+e.membres.length+")" : "Individuel"}</td>
         <td>${stagesFor(e)[e.cycleIndex]}</td>
         <td>${eiasBadge}</td>
@@ -2043,6 +2092,8 @@ function renderEngageDetail(){
     <div class="section-label">Échanger avec l'engagé</div>
     <div>
       <button class="btn secondary small" data-send-frise="${e.id}">📎 Envoyer un point d'étape (image de la frise)</button>
+      ${e.type !== "membre_equipe" ? `<button class="btn secondary small" data-mail-accueil="${e.id}">👋 Mail d'accueil</button>
+      <button class="btn secondary small" data-mail-relance="${e.id}">⏰ Mail de relance (échéance)</button>` : ""}
     </div>
     <div class="muted-small" style="margin-top:6px;">À usage informel — pour relancer ou simplement faire un point, sans changer de statut. L'image est copiée dans le presse-papiers (collez-la avec Ctrl+V dans le mail) et téléchargée en secours, un lien mailto: ne pouvant jamais joindre de fichier automatiquement.</div>
 
@@ -2093,6 +2144,15 @@ function renderEngageDetail(){
         <button class="btn small" id="sendRappelBtn" style="margin-top:8px;">✉️ Envoyer le rappel trimestriel</button>
       </div>`;
     })() : ""}
+    ${accueilDue(e) ? `<div class="card" style="background:#EEF6FF; border-color:#b9d6f2; margin-top:10px;">
+      <div style="font-size:12.8px;"><b>👋 Nouvel engagé : mail d'accueil à envoyer</b> — présentation, pré-requis, CFAR Pass et votre disponibilité.</div>
+      <button class="btn small" id="sendAccueilBtn" style="margin-top:8px;">✉️ Envoyer le mail d'accueil</button>
+      <a class="linklike" id="skipAccueilBtn" style="margin-left:10px; font-size:12px;">Ne pas l'envoyer</a>
+    </div>` : ""}
+    ${relanceEcheanceDue(e) ? (()=>{ const j = joursAvantEcheance(e); return `<div class="card" style="background:#FFF1E6; border-color:#f0c9a0; margin-top:10px;">
+      <div style="font-size:12.8px;"><b>⏰ Échéance du bilan ${j < 0 ? "dépassée" : "dans " + j + " jour" + (j>1?"s":"")}</b> (${fmtDate(stageDates(e)[e.cycleIndex])}) — rappelez à l'engagé les pré-requis et l'envoi du bilan à l'OA.</div>
+      <button class="btn small" id="sendRelanceBtn" style="margin-top:8px;">✉️ Envoyer le mail de relance</button>
+    </div>`; })() : ""}
     ${dossierProchaineActionHtml(e)}
     <div class="stepper" style="margin-top:10px;">
       <div class="today-marker" style="left:${computeTodayMarkerPercent(dates)}%;"><span class="tag">Aujourd'hui</span><span class="arrow">▼</span></div>
@@ -2863,7 +2923,7 @@ function attachEngagesEvents(){
               dateEntree: dateEntreeFinal, accreditationCount, dateDerniereAccreditation: dateDerniereAccreditationFinal, cycleIndex, echeanceOverrides,
               statutBilan:"a_faire", eiasRealises:0, membres:[],
               bilanStatuts:{}, bilanContenus:{}, bilanValence:{}, bilanAnnotations:{}, bilanAppreciations:{},
-              dossiersEias:[], dossiersBilan:[], note:"", lieuExercice:lieu, finess, adresse, lastRappelDate:null
+              dossiersEias:[], dossiersBilan:[], note:"", lieuExercice:lieu, finess, adresse, lastRappelDate:null, accueilAPropose: accreditationCount===0 && cycleIndex===0
             });
             if (rpps) rppsExistants.add(rpps);
             nbIndiv++;
@@ -2877,7 +2937,7 @@ function attachEngagesEvents(){
               id:equipeId, type:"equipe", nom:equipeCode, modeExercice: mode || "Non précisé",
               membres:[referentId], note:"", lieuExercice:lieu, finess, adresse,
             }, blankIndividuelFields(), {
-              dateEntree: dateEntreeFinal, accreditationCount, dateDerniereAccreditation: dateDerniereAccreditationFinal, cycleIndex, echeanceOverrides,
+              dateEntree: dateEntreeFinal, accreditationCount, dateDerniereAccreditation: dateDerniereAccreditationFinal, cycleIndex, echeanceOverrides, accueilAPropose: accreditationCount===0 && cycleIndex===0,
             }));
             ENGAGES.push({ id:referentId, type:"membre_equipe", nom, prenom, nomFamille, rpps, qualif:"Anesthésiste", equipeId, role:"referent", email:mail, telephone:mobile });
             equipeIdByCode[equipeCode] = equipeId;
@@ -3108,6 +3168,31 @@ function attachEngagesEvents(){
       setState({ engageEditNote:null });
     };
   });
+
+  const ouvrirMailEngage = (e, c)=>{
+    if (!resolveMailRecipient(e)) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
+    window.open(buildMailUrl(resolveMailRecipient(e), c.subject, c.body), "_blank");
+  };
+  const envoyerAccueil = (id)=>{
+    const e = ENGAGES.find(x=>x.id===id); if (!e) return;
+    ouvrirMailEngage(e, mailAccueilPour(e));
+    e.accueilAPropose = false; e.accueilDate = TODAY.toISOString().slice(0,10);
+    render(); toast("Mail d'accueil ouvert dans votre messagerie — relisez-le avant envoi.");
+  };
+  const envoyerRelance = (id)=>{
+    const e = ENGAGES.find(x=>x.id===id); if (!e) return;
+    ouvrirMailEngage(e, mailRelancePour(e));
+    e.lastRelanceEcheance = echeanceIso(e);
+    render(); toast("Mail de relance ouvert dans votre messagerie — relisez-le avant envoi.");
+  };
+  const sendAccueilBtn = document.getElementById("sendAccueilBtn");
+  if (sendAccueilBtn) sendAccueilBtn.onclick = ()=> envoyerAccueil(STATE.selectedEngageId);
+  const skipAccueilBtn = document.getElementById("skipAccueilBtn");
+  if (skipAccueilBtn) skipAccueilBtn.onclick = ()=>{ const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (e){ e.accueilAPropose = false; render(); } };
+  const sendRelanceBtn = document.getElementById("sendRelanceBtn");
+  if (sendRelanceBtn) sendRelanceBtn.onclick = ()=> envoyerRelance(STATE.selectedEngageId);
+  document.querySelectorAll("[data-mail-accueil]").forEach(el=>{ el.onclick = ()=> envoyerAccueil(el.getAttribute("data-mail-accueil")); });
+  document.querySelectorAll("[data-mail-relance]").forEach(el=>{ el.onclick = ()=> envoyerRelance(el.getAttribute("data-mail-relance")); });
 
   const sendRappelBtn = document.getElementById("sendRappelBtn");
   if (sendRappelBtn) sendRappelBtn.onclick = ()=>{
@@ -3559,7 +3644,7 @@ function attachEngagesEvents(){
         ENGAGES.push(Object.assign({
           id:equipeId, type:"equipe", nom:equipeNom, modeExercice:mode, lieuExercice:lieuExerciceVal, finess:finessVal,
           dateEntree: dateEntreeEq, membres:[referentId],
-        }, blankIndividuelFields(), { accreditationCount, dateDerniereAccreditation, cycleIndex }, overridesEq ? { echeanceOverrides: overridesEq } : {}));
+        }, blankIndividuelFields(), { accreditationCount, dateDerniereAccreditation, cycleIndex, accueilAPropose: accreditationCount===0 && cycleIndex===0 }, overridesEq ? { echeanceOverrides: overridesEq } : {}));
         ENGAGES.push({ id:referentId, type:"membre_equipe", nom, prenom, nomFamille, qualif:"Anesthésiste", equipeId, role:"referent", email, telephone, rpps });
         toast("Équipe « " + equipeNom + " » créée avec " + nom + " comme référent.");
         setState({ showAddEngageModal:false, addEngageType:"individuel", addEngageStatut:"nouveau", addEngageDraft:{}, addEngageFormToken:null });
@@ -3583,7 +3668,7 @@ function attachEngagesEvents(){
         dateEntree: TODAY.toISOString().slice(0,10), accreditationCount, dateDerniereAccreditation, cycleIndex,
         statutBilan:"a_faire", echeanceOverrides:{},
         eiasRealises:0, membres:[],
-        bilanStatuts:{}, bilanContenus:{}, bilanValence:{}, bilanAnnotations:{}, bilanAppreciations:{}, dossiersEias:[], dossiersBilan:[], note:"", adresse:"", lastRappelDate:null
+        bilanStatuts:{}, bilanContenus:{}, bilanValence:{}, bilanAnnotations:{}, bilanAppreciations:{}, dossiersEias:[], dossiersBilan:[], note:"", adresse:"", lastRappelDate:null, accueilAPropose: accreditationCount===0 && cycleIndex===0
       });
       setState({ showAddEngageModal:false, addEngageType:"individuel", addEngageStatut:"nouveau", addEngageDraft:{}, addEngageFormToken:null });
     };
