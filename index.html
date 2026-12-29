@@ -1080,7 +1080,7 @@ function renderModeEmploiModal(){
         ${section("🎓 CFAR Pass — l'outil de l'engagé", `
           <b>CFAR Pass</b> est l'outil gratuit de l'engagé (téléphone ou ordinateur, sans installation). <b>Il est actuellement en phase de test</b> : invitez-y d'abord des engagés volontaires et recueillez leurs remarques. Il l'aide à alimenter ses activités tout au long de l'année avec un « fil rouge » de questions de situations, tient un carnet de preuves, prépare un bilan prêt à recopier dans le SIAM et suit sa certification périodique. <b>Ses données restent dans son navigateur</b> : il les exporte de temps en temps.
           <br/><br/>
-          <b>Inviter un engagé</b> : dans son bilan, étape 1a, <i>« 🎓 Inviter à CFAR Pass »</i> ouvre un mail d'invitation prérempli avec le lien (le N° FINESS de l'établissement y est ajouté s'il est renseigné ; pour une équipe, le lien relie aussi les carnets de tous les membres à celui du référent ; aucun nom de personne n'apparaît dans le lien). Pensez à renseigner l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.
+          <b>Inviter un engagé</b> : dans son bilan, étape 1a, <i>« 🎓 Inviter à CFAR Pass »</i> ouvre un mail d'invitation prérempli avec le lien (le N° FINESS de l'établissement y est ajouté s'il est renseigné ; pour une équipe, le lien relie aussi les carnets de tous les membres à celui du référent et fixe pour chacun la date d'entrée, l'étape et l'échéance qui figurent dans le Kit, <i>« 🔗 Copier le lien CFAR Pass de l'équipe »</i> dans la fiche ; aucun nom de personne n'apparaît dans le lien). Pensez à renseigner l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.
           <br/><br/>
           <b>Lui faire retrouver ses anciens bilans</b> : <i>« 📦 Exporter pour CFAR Pass »</i> produit un fichier qu'il charge dans CFAR Pass.
           <br/><br/>
@@ -1296,7 +1296,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a23) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a24) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -2150,7 +2150,8 @@ function renderEngageDetail(){
     <div class="section-label">Échanger avec l'engagé</div>
     <div>
       <button class="btn secondary small" data-send-frise="${e.id}">📎 Envoyer un point d'étape (image de la frise)</button>
-      ${e.type !== "membre_equipe" ? `<button class="btn secondary small" data-mail-accueil="${e.id}">👋 Mail d'accueil</button>
+      ${e.type !== "membre_equipe" ? `${e.type === "equipe" ? `<button class="btn secondary small" data-lien-pass="${e.id}" title="Relie les carnets de tous les membres et fixe la même date et la même étape">🔗 Copier le lien CFAR Pass de l'équipe</button>` : ""}
+        <button class="btn secondary small" data-mail-accueil="${e.id}">👋 Mail d'accueil</button>
       <button class="btn secondary small" data-mail-relance="${e.id}">⏰ Mail de relance (échéance)</button>` : ""}
     </div>
     <div class="muted-small" style="margin-top:6px;">À usage informel — pour relancer ou simplement faire un point, sans changer de statut. L'image est copiée dans le presse-papiers (collez-la avec Ctrl+V dans le mail) et téléchargée en secours, un lien mailto: ne pouvant jamais joindre de fichier automatiquement.</div>
@@ -3252,6 +3253,12 @@ function attachEngagesEvents(){
   if (skipAccueilBtn) skipAccueilBtn.onclick = ()=>{ const e = ENGAGES.find(x=>x.id===STATE.selectedEngageId); if (e){ e.accueilAPropose = false; render(); } };
   const sendRelanceBtn = document.getElementById("sendRelanceBtn");
   if (sendRelanceBtn) sendRelanceBtn.onclick = ()=> envoyerRelance(STATE.selectedEngageId);
+  document.querySelectorAll("[data-lien-pass]").forEach(el=>{ el.onclick = ()=>{
+    const e = findEngage(el.getAttribute("data-lien-pass")); if (!e) return; const lien = passLinkFor(e);
+    const fait = ()=> toast("Lien copié : collez-le dans votre mail. Il est le même pour tous les membres de l'équipe.");
+    const secours = ()=> prompt("Copiez ce lien :", lien);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lien).then(fait, secours); else secours();
+  }; });
   document.querySelectorAll("[data-mail-accueil]").forEach(el=>{ el.onclick = ()=> envoyerAccueil(el.getAttribute("data-mail-accueil")); });
   document.querySelectorAll("[data-mail-relance]").forEach(el=>{ el.onclick = ()=> envoyerRelance(el.getAttribute("data-mail-relance")); });
 
@@ -6222,10 +6229,19 @@ function equipePassInfo(e){
   if (q.equipe && q.equipe.id) return { id:q.equipe.id, nom };
   return { id: m ? "eq_cfar" + m[1] : "eq_" + String(q.id).replace(/[^\w-]/g,""), nom };
 }
+// Calendrier commun de l'équipe, repris par chaque carnet : date de départ, accréditations, étape, échéance, effectif.
+function equipeCalendrier(e){
+  const nb = e.accreditationCount || 0, debut = String((nb === 0 ? e.dateEntree : e.dateDerniereAccreditation) || "").slice(0,10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(debut)) return [];
+  const r = ["debut=" + debut, "nb=" + nb, "etape=" + (e.cycleIndex || 0)], ech = echeanceIso(e);
+  if (ech) r.push("ech=" + ech);
+  r.push("n=" + (e.membres || []).length);
+  return r;
+}
 function passLinkFor(e){
   const f = e && typeof cleanFiness==="function" ? cleanFiness(finessOf(e)) : "", q = equipePassInfo(e), a = [];
   if (f) a.push("finess=" + encodeURIComponent(f));
-  if (q){ a.push("equipe=" + encodeURIComponent(q.id)); if (q.nom) a.push("eqnom=" + encodeURIComponent(q.nom)); }
+  if (q){ a.push("equipe=" + encodeURIComponent(q.id)); if (q.nom) a.push("eqnom=" + encodeURIComponent(q.nom)); a.push.apply(a, equipeCalendrier(e.type === "equipe" ? e : findEngage(e.equipeId))); }
   return PASS_URL + (a.length ? "?" + a.join("&") : "");
 }
 function buildPassExport(e){
