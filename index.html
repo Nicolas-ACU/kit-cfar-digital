@@ -584,7 +584,7 @@ let REGLES_GESTION = {"delaiTraitementJours":30,"toleranceRetardJours":90,"eiasR
 // renoncement...) — jamais sur les mails de synthèse EIAS ou de synthèse de bilan adressés à
 // l'engagé, ni sur les mails de simple point d'étape (frise), qui ne relèvent pas d'une décision.
 function buildMailUrl(to, subject, body, includeCc){
-  let url = "mailto:" + encodeURIComponent(to||"") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  let url = "mailto:" + String(to||"").split(",").map(a=>encodeURIComponent(a.trim())).filter(Boolean).join(",") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
   if (includeCc && REGLES_GESTION.responsableAccreditationEmail) url += "&cc=" + encodeURIComponent(REGLES_GESTION.responsableAccreditationEmail);
   return url;
 }
@@ -635,10 +635,13 @@ function mailAccueilPour(e){
 function destinatairesEquipe(e){
   if (e.type === "equipe"){
     const mails = []; resolveTeamMembers(e).forEach(m=>{ if (m.email && !mails.includes(m.email)) mails.push(m.email); });
+    if (e.email && !mails.includes(e.email)) mails.push(e.email);
     if (mails.length) return mails.join(",");
   }
   return resolveMailRecipient(e);
 }
+// Membres d'une équipe sans adresse mail : ils ne recevront pas le mail commun.
+function membresSansMail(e){ return e.type === "equipe" ? resolveTeamMembers(e).filter(m=>!m.email).map(m=>m.nom) : []; }
 function mailRelancePour(e){
   const j = joursAvantEcheance(e), att = e.type==="equipe" ? eiasAttendus(e.membres.length) : 1;
   const delai = j === null ? "" : j === 0 ? "aujourd'hui" : j > 0 ? "dans " + j + " jour" + (j>1?"s":"") : "dépassée depuis " + (-j) + " jour" + (j<-1?"s":"");
@@ -1292,7 +1295,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a19) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a21) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -3200,7 +3203,9 @@ function attachEngagesEvents(){
 
   const ouvrirMailEngage = (e, c, dest)=>{
     const to = dest || resolveMailRecipient(e);
-    if (!to) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
+    const sans = dest ? membresSansMail(e) : [];
+    if (sans.length) toast("Attention : sans adresse mail, " + sans.join(", ") + (sans.length>1?" ne recevront":" ne recevra") + " pas ce mail. Renseignez-la(les) dans la fiche de l'équipe (modifier un membre), ou ajoutez-la(les) en destinataire dans votre messagerie.");
+    else if (!to) toast("Astuce : renseignez l'adresse mail de l'engagé (ou du référent d'équipe) pour préremplir le destinataire.");
     window.open(buildMailUrl(to, c.subject, c.body), "_blank");
   };
   const envoyerAccueil = (id)=>{
