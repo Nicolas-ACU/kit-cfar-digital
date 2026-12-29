@@ -584,7 +584,7 @@ let REGLES_GESTION = {"delaiTraitementJours":30,"toleranceRetardJours":90,"eiasR
 // renoncement...) — jamais sur les mails de synthèse EIAS ou de synthèse de bilan adressés à
 // l'engagé, ni sur les mails de simple point d'étape (frise), qui ne relèvent pas d'une décision.
 function buildMailUrl(to, subject, body, includeCc){
-  let url = "mailto:" + String(to||"").split(",").map(a=>encodeURIComponent(a.trim())).filter(Boolean).join(",") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  let url = "mailto:" + String(to||"").split(",").map(a=>encodeURIComponent(a.trim()).replace(/%40/g,"@")).filter(Boolean).join(",") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
   if (includeCc && REGLES_GESTION.responsableAccreditationEmail) url += "&cc=" + encodeURIComponent(REGLES_GESTION.responsableAccreditationEmail);
   return url;
 }
@@ -1295,7 +1295,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a21) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a22) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
