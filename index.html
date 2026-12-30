@@ -800,6 +800,8 @@ let FACTURATION_INFO = blankFacturationInfo();
 
 // Case « À facturer » décochée (l.reporte) : la ligne reste en attente, hors facture, annexe et totaux,
 // et demeure dans la liste après l'export. Le dossier de l'engagé n'est jamais touché.
+// Empreinte de la facture affichée : si une ligne ou un montant change, les deux fichiers sont à refaire.
+function factureSig(){ return JSON.stringify([lignesAFacturer(), FACTURATION_INFO, REGLES_GESTION.tarifEias, REGLES_GESTION.tarifBilan, REGLES_GESTION.effectifBilanPlafond]); }
 function lignesAFacturer(){ return FACTURATION.filter(l=>!l.reporte); }
 function montantLigne(l){
   if (!l.accepte) return 0;
@@ -1133,7 +1135,7 @@ function renderModeEmploiModal(){
           <br/><br/>
           Les EIAS et bilans validés y apparaissent automatiquement dès lors que leur numéro SIAM a été renseigné au moment de la validation — pensez-y systématiquement, c'est la seule condition.
           <br/><br/>
-          <b>Annexe à la note d'honoraires.</b> L'export (Excel de la facture et Word de l'annexe) regroupe les lignes par équipe ou engagé. Pour chaque équipe, l'annexe indique le nombre de bilans et d'EIAS traités, et sous chaque bilan d'équipe le nombre d'EIAS validés (plafond 10) avec le montant correspondant. Cela permet à la comptabilité de rapprocher l'annexe de la facture. Après l'export, les lignes facturées sont retirées et les lignes non cochées restent.
+          <b>Annexe à la note d'honoraires.</b> L'export (Excel de la facture et Word de l'annexe) regroupe les lignes par équipe ou engagé. Pour chaque équipe, l'annexe indique le nombre de bilans et d'EIAS traités, et sous chaque bilan d'équipe le nombre d'EIAS validés (plafond 10) avec le montant correspondant. Cela permet à la comptabilité de rapprocher l'annexe de la facture. La facture et l'annexe se téléchargent chacune avec son bouton ; vérifiez que vous avez les deux, puis cliquez <i>« Clore cette facture »</i>. À la clôture, les lignes facturées sont retirées et les lignes non cochées restent.
         `)}
 
         ${section("✅ À retenir absolument", `
@@ -1311,7 +1313,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 29/12/2026 (a27) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 30/12/2026 (a28) · prompt EIAS v2.3 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -9866,8 +9868,14 @@ function renderFacturation(){
   const exportCard = `
   <div class="card">
     <div class="card-title" style="margin-bottom:8px;">Export</div>
-    <div class="muted-small" style="margin-bottom:12px;"><b>Ces lignes ne sont conservées que pendant la session</b> : exportez la facture (ci-dessous) ou sauvegardez votre .json avant de fermer le navigateur. Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. L'export retire ensuite les lignes facturées ; les lignes non cochées restent pour la période suivante.</div>
-    <button class="btn" id="exportFacturationBtn" ${aFacturer.length===0?"disabled":""}>📤 Exporter la facture et l'annexe (${aFacturer.length} ligne${aFacturer.length>1?"s":""})</button>
+    <div class="muted-small" style="margin-bottom:12px;"><b>Ces lignes ne sont conservées que pendant la session</b> : exportez la facture (ci-dessous) ou sauvegardez votre .json avant de fermer le navigateur. Génère la note d'honoraires (Excel) et son annexe détaillée (Word), à adresser au service comptabilité du CFAR et à conserver pour votre propre comptabilité. La clôture retire ensuite les lignes facturées ; les lignes non cochées restent pour la période suivante.</div>
+    ${(()=>{ const f = STATE.factureFaite && STATE.factureFaite.sig === factureSig() ? STATE.factureFaite : {}, rien = aFacturer.length===0 ? "disabled" : "", ok = '<span class="badge ok">✓ Demandé</span>';
+      return `<div style="display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
+        <div style="display:flex; gap:10px; align-items:center;"><button class="btn" id="factureExcelBtn" ${rien}>1 · Télécharger la facture (Excel)</button>${f.excel ? ok : ""}</div>
+        <div style="display:flex; gap:10px; align-items:center;"><button class="btn" id="factureWordBtn" ${rien}>2 · Télécharger l'annexe (Word)</button>${f.word ? ok : ""}</div>
+        <div><button class="btn secondary" id="factureCloreBtn" ${rien || (f.excel && f.word ? "" : "disabled")}>3 · J'ai les deux fichiers : clore cette facture (${aFacturer.length} ligne${aFacturer.length>1?"s":""})</button>
+        <div class="muted-small" style="margin-top:4px;">Ouvrez les deux fichiers avant de clore. Tant que la facture n'est pas close, vous pouvez les télécharger à nouveau.</div></div>
+      </div>`; })()}
   </div>`;
 
   return `
@@ -9970,26 +9978,55 @@ function attachFacturationEvents(){
     };
   });
 
-  const exportBtn = document.getElementById("exportFacturationBtn");
-  if (exportBtn) exportBtn.onclick = ()=>{
+  // Un clic par fichier : les navigateurs bloquent souvent le second de deux téléchargements lancés ensemble.
+  const telecharger = (id, cle, fn, nom)=>{
+    const btn = document.getElementById(id); if (!btn) return;
+    btn.onclick = ()=>{
+      try { fn(); } catch(err){ console.error(err); toast("Le fichier « " + nom + " » n'a pas pu être créé. Vos lignes sont conservées : réessayez ou signalez-le."); return; }
+      const sig = factureSig();
+      if (!STATE.factureFaite || STATE.factureFaite.sig !== sig) STATE.factureFaite = { sig };
+      STATE.factureFaite[cle] = true; render();
+      toast("« " + nom + " » : vérifiez qu'il est bien dans vos téléchargements.");
+    };
+  };
+  telecharger("factureExcelBtn", "excel", exportFacturationExcel, "Facture");
+  telecharger("factureWordBtn", "word", exportFacturationWord, "Annexe");
+  const cloreBtn = document.getElementById("factureCloreBtn");
+  if (cloreBtn) cloreBtn.onclick = ()=>{
     const facturees = lignesAFacturer(); if (!facturees.length) return;
     const restent = FACTURATION.length - facturees.length;
-    exportFacturationExcel();
-    exportFacturationWord();
-    const ok = window.confirm("La facture et son annexe ont été téléchargées.\n\nConfirmer l'export : les " + facturees.length + " ligne(s) facturée(s) vont être retirées de l'appli (conservez les fichiers téléchargés)." + (restent ? "\n\n" + restent + " ligne(s) non cochée(s) restent en attente pour une prochaine facture." : ""));
+    const ok = window.confirm("Avez-vous bien les deux fichiers, la facture (Excel) et l'annexe (Word) ?\n\nOK : les " + facturees.length + " ligne(s) facturée(s) sont retirées de l'appli et le numéro de facture passe au suivant." + (restent ? "\n\n" + restent + " ligne(s) non cochée(s) restent en attente pour une prochaine facture." : ""));
     if (!ok) return;
+    STATE.factureFaite = null;
     // On modifie le tableau sur place : FACTURATION_STORE pointe sur le même objet.
     for (let i = FACTURATION.length-1; i >= 0; i--) if (facturees.includes(FACTURATION[i])) FACTURATION.splice(i,1);
     // Incrémente le numéro de facture (2026/00 -> 2026/01, sans hypothèse sur le format exact)
     const m = (FACTURATION_INFO.numeroFacture||"").match(/^(.*?)(\d+)$/);
     if (m) FACTURATION_INFO.numeroFacture = m[1] + String(parseInt(m[2],10)+1).padStart(m[2].length,"0");
-    toast(restent ? "Facture exportée — " + restent + " ligne(s) en attente pour la prochaine." : "Facture exportée — compteur remis à zéro.");
+    toast(restent ? "Facture close — " + restent + " ligne(s) en attente pour la prochaine." : "Facture close — compteur remis à zéro.");
     render();
   };
 }
 
+// Classeur .xlsx d'une feuille, fabriqué sans bibliothèque externe (réseaux hospitaliers qui bloquent les sites tiers).
+// cellules : { A1:{ t:"s"|"n", v, f? } } ; largeurs : colonnes A, B, C…
+function xlsxFeuille(cellules, nomFeuille, largeurs){
+  const esc = t=> String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const lignes = {};
+  Object.keys(cellules).forEach(a=>{ const m = /^([A-Z])(\d+)$/.exec(a); if (m) (lignes[m[2]] = lignes[m[2]] || []).push([m[1], a, cellules[a]]); });
+  const data = Object.keys(lignes).map(Number).sort((x,y)=>x-y).map(n=> `<row r="${n}">` + lignes[n].sort((x,y)=> x[0] < y[0] ? -1 : 1).map(([,a,c])=>
+    c.t === "n" ? `<c r="${a}">${c.f ? `<f>${esc(c.f)}</f>` : ""}<v>${Number(c.v)||0}</v></c>` : `<c r="${a}" t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`).join("") + "</row>").join("");
+  const x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', o = "http://schemas.openxmlformats.org/";
+  return docxZip([
+    { name:"[Content_Types].xml", text: x + `<Types xmlns="${o}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>` },
+    { name:"_rels/.rels", text: x + `<Relationships xmlns="${o}package/2006/relationships"><Relationship Id="rId1" Type="${o}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name:"xl/workbook.xml", text: x + `<workbook xmlns="${o}spreadsheetml/2006/main" xmlns:r="${o}officeDocument/2006/relationships"><sheets><sheet name="${esc(nomFeuille)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>` },
+    { name:"xl/_rels/workbook.xml.rels", text: x + `<Relationships xmlns="${o}package/2006/relationships"><Relationship Id="rId1" Type="${o}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>` },
+    { name:"xl/worksheets/sheet1.xml", text: x + `<worksheet xmlns="${o}spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${largeurs.map((l,i)=>`<col min="${i+1}" max="${i+1}" width="${l}" customWidth="1"/>`).join("")}</cols><sheetData>${data}</sheetData><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>` }
+  ]);
+}
+
 function exportFacturationExcel(){
-  if (!window.XLSX){ toast("Générateur Excel indisponible (connexion internet nécessaire pour charger la librairie XLSX)."); return; }
   const info = FACTURATION_INFO;
   const eiasLines = lignesAFacturer().filter(l=>l.type==="eias");
   const bilanLines = lignesAFacturer().filter(l=>l.type==="bilan");
@@ -10024,10 +10061,10 @@ function exportFacturationExcel(){
   set("A19", "La facturation doit être faite avec 5 EIAS acceptés au minimum" + (eiasAcceptes < 5 ? ", sauf clôture comptable de fin d'année." : "."));
   set("A21", 'Saisir les champs "nombre" EIAS et Bilans');
   set("A22", "Nombre d'EIAS acceptés"); set("B22", "Prix unitaire"); set("C22", "Total EIAS");
-  set("A23", eiasAcceptes); set("B23", REGLES_GESTION.tarifEias); ws["C23"] = { t:"n", f:"A23*B23" };
+  set("A23", eiasAcceptes); set("B23", REGLES_GESTION.tarifEias); ws["C23"] = { t:"n", f:"A23*B23", v: eiasAcceptes*REGLES_GESTION.tarifEias };
   set("A25", "Bilans : nombre d'EIAS validés (équipes, plafonné à 10 par bilan) ou 1 par bilan individuel"); set("B25", "Prix unitaire"); set("C25", "Total Bilans");
-  set("A26", nbBilans); set("B26", REGLES_GESTION.tarifBilan); ws["C26"] = { t:"n", f:"B26*A26" };
-  set("A27", "TOTAL à régler :"); ws["C27"] = { t:"n", f:"C23+C26" };
+  set("A26", nbBilans); set("B26", REGLES_GESTION.tarifBilan); ws["C26"] = { t:"n", f:"B26*A26", v: nbBilans*REGLES_GESTION.tarifBilan };
+  set("A27", "TOTAL à régler :"); ws["C27"] = { t:"n", f:"C23+C26", v: eiasAcceptes*REGLES_GESTION.tarifEias + nbBilans*REGLES_GESTION.tarifBilan };
   set("A28", "« TVA non applicable article 293 B du CGI »");
   set("A29", "Date limite de paiement : 45 jours fin de mois, date de facture");
   set("A30", "Taux de pénalités de retard: Trois fois le taux d'intérêt légal");
@@ -10040,10 +10077,12 @@ function exportFacturationExcel(){
   set("A40", "Par virement");
   set("A41", "Date du virement");
   set("A43", "ACC, Code 300");
-  ws["!ref"] = "A1:D44";
-
-  const wb = { SheetNames: ["NDF Expert Libéral"], Sheets: { "NDF Expert Libéral": ws } };
-  window.XLSX.writeFile(wb, "Facture_CFAR_" + (info.numeroFacture||"facture").replace(/[^a-zA-Z0-9]+/g,"_") + ".xlsx");
+  const bytes = xlsxFeuille(ws, "NDF Expert Libéral", [82, 24, 24, 26]);
+  const url = URL.createObjectURL(new Blob([bytes], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const lien = document.createElement("a");
+  lien.href = url; lien.download = "Facture_CFAR_" + (info.numeroFacture||"facture").replace(/[^a-zA-Z0-9]+/g,"_") + ".xlsx";
+  document.body.appendChild(lien); lien.click(); document.body.removeChild(lien);
+  setTimeout(()=> URL.revokeObjectURL(url), 30000);
 }
 
 function exportFacturationWord(){
