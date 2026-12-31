@@ -1315,7 +1315,7 @@ function renderApp(){
         <button class="btn secondary block small" id="openVisiteBtn" style="margin-bottom:6px;">🧭 Visite guidée (2 min)</button>
         <button class="btn secondary block small" id="openModeEmploiBtn" style="margin-bottom:8px;">📖 Mode d'emploi complet</button>
         <button class="btn secondary block small" id="logoutBtn">Se déconnecter</button>
-        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 31/12/2026 (a29) · prompt EIAS v2.4 · contenu du 15/12/2026 · socle ${socleId()}</div>
+        <div style="margin-top:8px; text-align:center; opacity:.6; font-size:11px; color:#fff;">Kit CFAR · version du 31/12/2026 (a30) · prompt EIAS v2.4 · contenu du 15/12/2026 · socle ${socleId()}</div>
       </div>
     </div>
     ${STATE.showModeEmploi ? renderModeEmploiModal() : ""}
@@ -7476,7 +7476,7 @@ function noteEIAS(ev) {
   var c = ev.criteres || {}, note = 0;
   Object.keys(c).forEach(function (k) { var p = Math.max(0, Math.min(2, parseInt(c[k].points, 10) || 0)); c[k].points = p; note += p; });
   var bloquant = ['c3_cause_immediate', 'c4_causes_profondes', 'c6_axes'].some(function (k) { return c[k] && c[k].points === 0; })
-    || /contradiction/i.test(ev.pointsBloquants || '');
+    || /contradiction/i.test((ev.pointsBloquants || '').replace(/(aucune|pas de|sans)\s+contradictions?/gi, ''));   // « aucune contradiction » n'est pas un point bloquant
   var cat = (ev.interetREX && ev.interetREX.categorie) || 'Courant';
   ev.note = note;
   ev.niveau = note >= 18 ? 'Exemplaire' : note >= 14 ? 'Satisfaisante' : note >= 10 ? 'À compléter' : 'Insuffisante';
